@@ -1,20 +1,16 @@
 {
-  "name": "دونگ — تقسیم هزینه‌های گروهی",
+  "name": "دونگ",
   "short_name": "دونگ",
-  "description": "حساب‌کتاب گروهی با اسکن فاکتور: اقلام را تقسیم کنید و تسویه کنید.",
+  "description": "تقسیم هزینه‌های گروهی",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f7fb",
-  "theme_color": "#2740ef",
+  "background_color": "#242850",
+  "theme_color": "#242850",
   "icons": [
-    {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%232740ef'/%3E%3Ctext x='96' y='132' font-family='sans-serif' font-size='104' font-weight='bold' text-anchor='middle' fill='white'%3E%D8%AF%3C/text%3E%3C/svg%3E",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
   ]
 }
