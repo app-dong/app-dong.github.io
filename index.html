@@ -15,6 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <script src="./config.js"></script>
     <script>
       window.DONG_API = window.DONG_API || "https://higermattress.ir/dong-api/api.php";
       try {
@@ -91,6 +92,17 @@
 .scn-ch[data-h=ne]{left:100%;top:0;cursor:nesw-resize}
 .scn-ch[data-h=sw]{left:0;top:100%;cursor:nesw-resize}
 .scn-ch[data-h=se]{left:100%;top:100%;cursor:nwse-resize}
+.scn-aibar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;margin-bottom:10px;border-radius:12px;background:var(--inp);border:1px solid var(--bd);font-size:12px;color:var(--mut)}
+.scn-aibar.on{background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 35%,var(--bd));color:var(--ok)}
+.scn-aibar b{font-weight:700}
+.scn-aibtn{padding:4px 10px;font-size:11.5px;font-weight:700;border-radius:9px;background:var(--tint);color:var(--ac2);border:1px solid color-mix(in srgb,var(--ac) 30%,var(--bd));flex:0 0 auto}
+.scn-aibar.on .scn-aibtn{background:var(--card);color:var(--tx);border-color:var(--bd)}
+.scn-pw{width:100%;min-height:44px;padding:10px 13px;border:1.5px solid var(--bd);border-radius:12px;background:var(--inp);color:var(--tx);font:inherit;font-size:13.5px;direction:ltr;text-align:left;margin-bottom:0}
+.scn-pw:focus{outline:none;border-color:var(--ac);background:var(--card);box-shadow:0 0 0 3.5px #2563eb24}
+.scn-aibadge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--ok-bg);color:var(--ok);margin-inline-start:6px;vertical-align:middle}
+.scn-err-acts{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:4px}
+.scn-err-acts button{background:var(--card);color:var(--tx);border:1px solid var(--bd);padding:5px 10px;font-size:12px;font-weight:700;border-radius:9px}
+.scn-err-acts button.pr{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 </style>
 </head>
   <body>
@@ -845,40 +857,235 @@ async function scnPreprocess(file,rot,high,cropNorm){
   let blob=await new Promise(res=>oc.toBlob(b=>res(b),"image/png"));
   return{blob,thumb,meta:proc.meta};
 }
-async function scnTryRemoteAi(thumbDataUrl,signal){
-  let ep=window.DONG_SCAN_API;
-  if(typeof ep!=="string"||!/^https?:\/\//.test(ep))return null;
-  let ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),18000);
-  if(signal)signal.addEventListener("abort",()=>ctrl.abort(),{once:!0});
+let SCN_AI_KEY="dong_ai_cfg";
+let SCN_AI_PROMPT='Extract Iranian/Persian or English receipt, invoice, POS card slip, or bank SMS data from the input (printed or handwritten).\nReturn ONLY a single valid JSON object with no markdown or extra text:\n{"merchant":"","date":"","currency":"IRT","items":[{"name":"","qty":1,"unitPrice":0,"lineTotal":0}],"tax":0,"svc":0,"disc":0,"total":0}\nRules:\n- merchant: concise store/restaurant name in original language (Persian if Persian), or "" if missing.\n- date: Jalali (Shamsi) date as "YYYY/MM/DD" in Latin digits (e.g. "1405/09/17"). Expand 2-digit Jalali year like "05/09/17" to "1405/09/17". If only Gregorian date exists, return "YYYY-MM-DD". If absent, "".\n- currency: "IRR" if amounts are in Rial (ریال / Shaparak POS slip / most Iranian chain supermarkets), "IRT" if in Toman (تومان). Keep ALL numbers EXACTLY as written in that currency; do NOT divide Rial by 10.\n- All numbers must be plain non-negative JSON numbers with Latin digits (no commas or currency symbols).\n- items: ONLY purchased goods/food/services. Exclude summary rows (جمع کل، مالیات، عوارض، تخفیف، حق سرویس، بسته‌بندی، ارسال/پیک), barcodes, phone/card/tracking numbers, or payment lines. For a POS slip or bank SMS with no product rows, return "items":[]. Use clean readable item names. If a row shows a per-item discount and net payable line amount, set lineTotal to that net amount and do NOT repeat it in disc. Otherwise lineTotal = qty * unitPrice.\n- tax: total VAT / مالیات بر ارزش افزوده + عوارض (0 if none).\n- svc: sum of حق سرویس + هزینه بسته‌بندی + هزینه ارسال / پیک (0 if none).\n- disc: receipt-level total discount / تخفیف as a positive integer (0 if none).\n- total: final amount payable (مبلغ قابل پرداخت / جمع نهایی).';
+function scnGetLocalAi(){
   try{
-    let r=await fetch(ep,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:thumbDataUrl}),signal:ctrl.signal});
-    if(!r.ok)return null;
-    let d=await r.json();
-    if(!d||typeof d!=="object"||d.error)return null;
-    let items=Array.isArray(d.items)?d.items.map(it=>{
-      let nm=String(it.name||"").trim();
-      let qty=Number(it.qty)>0?Number(Number(it.qty).toFixed(2)):1;
-      let lt=Math.max(0,Math.round(Number(it.lineTotal||it.total||0)));
-      let up=Math.max(0,Math.round(Number(it.unitPrice||it.price||0)))||(lt&&qty?Math.round(lt/qty):0);
-      if(!lt&&up)lt=Math.round(up*qty);
-      return nm&&lt>0?{name:nm.slice(0,80),qty,unitPrice:up,lineTotal:lt}:null;
-    }).filter(Boolean):[];
-    let tax=Math.max(0,Math.round(Number(d.tax||0)));
-    let svc=Math.max(0,Math.round(Number(d.svc||d.service||0)));
-    let disc=Math.max(0,Math.round(Number(d.disc||d.discount||0)));
-    let tot=Math.max(0,Math.round(Number(d.total||0)));
-    if(!items.length&&!tot)return null;
-    let dtStr=d.date?ke(String(d.date)):null;
-    return{
-      merchant:String(d.merchant||d.title||"").trim().slice(0,60),
-      date:dtStr,
-      subtotal:items.reduce((a,b)=>a+b.lineTotal,0),
-      tax,svc,disc,printedTotal:tot,total:tot||Math.max(0,items.reduce((a,b)=>a+b.lineTotal,0)+tax+svc-disc),
-      currency:d.currency==="IRR"?"IRR":"IRT",
-      items,mismatch:!1,rawText:String(d.rawText||"")
-    };
+    let raw=localStorage.getItem(SCN_AI_KEY);
+    if(!raw)return null;
+    let c=JSON.parse(raw);
+    if(!c||typeof c!=="object")return null;
+    let p=String(c.provider||"gemini");
+    if(!["gemini","openrouter","openai","proxy"].includes(p))return null;
+    return{provider:p,key:String(c.key||"").trim(),model:String(c.model||"").trim(),baseUrl:String(c.baseUrl||"").trim()};
   }catch{return null}
-  finally{clearTimeout(tm)}
+}
+function scnSetLocalAi(cfg){
+  try{if(cfg)localStorage.setItem(SCN_AI_KEY,JSON.stringify(cfg));else localStorage.removeItem(SCN_AI_KEY)}catch{}
+}
+function scnSiteAiUrl(){
+  let ep=typeof window.DONG_SCAN_API==="string"?window.DONG_SCAN_API.trim():"";
+  return/^https?:\/\//.test(ep)?ep:"";
+}
+function scnActiveAi(){
+  let loc=scnGetLocalAi();
+  if(loc){
+    if(loc.provider==="proxy"&&/^https?:\/\//.test(loc.baseUrl))return Object.assign({from:"local"},loc);
+    if(loc.provider!=="proxy"&&loc.key.length>=8)return Object.assign({from:"local"},loc);
+  }
+  let site=scnSiteAiUrl();
+  if(site)return{from:"site",provider:"proxy",baseUrl:site,key:"",model:""};
+  return null;
+}
+function scnAiLabel(cfg){
+  if(!cfg)return"";
+  if(cfg.from==="site")return"هوش مصنوعی فعال";
+  return{gemini:"Gemini",openrouter:"OpenRouter",openai:"OpenAI / اختصاصی",proxy:"سرور اختصاصی"}[cfg.provider]||"هوش مصنوعی";
+}
+async function scnMakeAiImage(file,rot,cropNorm){
+  let img=await scnDecodeImg(file);
+  let r=((rot%360)+360)%360,swap=r===90||r===270;
+  let sw=swap?img.height:img.width,sh=swap?img.width:img.height;
+  // Uncropped rotated preview thumb for UI & manual crop
+  let tSc=Math.min(1,960/Math.max(sw,sh));
+  let tc=document.createElement("canvas");
+  tc.width=Math.max(1,Math.round(sw*tSc));tc.height=Math.max(1,Math.round(sh*tSc));
+  let tctx=tc.getContext("2d");
+  tctx.fillStyle="#fff";tctx.fillRect(0,0,tc.width,tc.height);
+  tctx.translate(tc.width/2,tc.height/2);tctx.rotate(r*Math.PI/180);
+  tctx.drawImage(img,-img.width*tSc/2,-img.height*tSc/2,img.width*tSc,img.height*tSc);
+  let thumb=tc.toDataURL("image/jpeg",0.8);
+  // Crisp natural-color JPEG (respecting crop) for Vision AI
+  let hasCrop=!!(cropNorm&&cropNorm.x1-cropNorm.x0>=0.1&&cropNorm.y1-cropNorm.y0>=0.1);
+  let cx0=hasCrop?cropNorm.x0:0,cy0=hasCrop?cropNorm.y0:0;
+  let cwN=hasCrop?cropNorm.x1-cropNorm.x0:1,chN=hasCrop?cropNorm.y1-cropNorm.y0:1;
+  let rawW=sw*cwN,rawH=sh*chN;
+  let sc=Math.min(1,1400/Math.max(1,rawW),2200/Math.max(1,rawH));
+  if(rawW*rawH*sc*sc>2600000)sc=Math.sqrt(2600000/(rawW*rawH));
+  let fw=Math.max(1,Math.round(sw*sc)),fh=Math.max(1,Math.round(sh*sc));
+  let fc=document.createElement("canvas");
+  fc.width=fw;fc.height=fh;
+  let fctx=fc.getContext("2d");
+  fctx.fillStyle="#fff";fctx.fillRect(0,0,fw,fh);
+  fctx.translate(fw/2,fh/2);fctx.rotate(r*Math.PI/180);
+  fctx.drawImage(img,-img.width*sc/2,-img.height*sc/2,img.width*sc,img.height*sc);
+  let srcC=fc;
+  if(hasCrop){
+    let rx=Math.max(0,Math.round(cx0*fw)),ry=Math.max(0,Math.round(cy0*fh));
+    let rw=Math.max(16,Math.min(fw-rx,Math.round(cwN*fw)));
+    let rh=Math.max(16,Math.min(fh-ry,Math.round(chN*fh)));
+    let cc=document.createElement("canvas");
+    cc.width=rw;cc.height=rh;
+    cc.getContext("2d").drawImage(fc,rx,ry,rw,rh,0,0,rw,rh);
+    srcC=cc;
+  }
+  let aiUrl=srcC.toDataURL("image/jpeg",0.85);
+  if(aiUrl.length>1400000)aiUrl=srcC.toDataURL("image/jpeg",0.72);
+  return{thumb,aiUrl};
+}
+function scnExtractJson(str){
+  if(str&&typeof str==="object")return str;
+  let s=String(str||"").trim();
+  let fm=/```(?:json)?\s*([\s\S]*?)```/i.exec(s);
+  if(fm)s=fm[1].trim();
+  try{return JSON.parse(s)}catch{}
+  let start=s.indexOf("{");
+  if(start<0)throw new Error("پاسخ هوش مصنوعی قابل خواندن نبود.");
+  let depth=0,inStr=!1,esc=!1;
+  for(let i=start;i<s.length;i++){
+    let ch=s[i];
+    if(inStr){if(esc)esc=!1;else if(ch==="\\")esc=!0;else if(ch==='"')inStr=!1;continue}
+    if(ch==='"')inStr=!0;
+    else if(ch==="{")depth++;
+    else if(ch==="}"){depth--;if(depth===0)return JSON.parse(s.slice(start,i+1))}
+  }
+  throw new Error("پاسخ هوش مصنوعی ناقص بود؛ دوباره تلاش کنید.");
+}
+function scnAiNum(v,isFloat){
+  if(typeof v==="number")return Number.isFinite(v)&&v>0?(isFloat?Number(v.toFixed(2)):Math.round(v)):0;
+  let s=dt(String(v??"")).replace(/[٬،,]/g,"").replace(/[^0-9.]/g,"");
+  if(!s)return 0;
+  let n=isFloat?parseFloat(s):Math.round(parseFloat(s));
+  return Number.isFinite(n)&&n>0?(isFloat?Number(n.toFixed(2)):n):0;
+}
+function scnNormAiResult(d){
+  if(!d||typeof d!=="object")throw new Error("پاسخ نامعتبر از هوش مصنوعی.");
+  if(d.error)throw new Error(String(typeof d.error==="string"?d.error:(d.error.message||"خطا در سرویس هوش مصنوعی")));
+  let items=Array.isArray(d.items)?d.items.map(it=>{
+    if(!it||typeof it!=="object")return null;
+    let nm=String(it.name||it.title||"").trim();
+    let qty=scnAiNum(it.qty!=null?it.qty:it.quantity,1)||1;
+    let lt=scnAiNum(it.lineTotal!=null?it.lineTotal:(it.total!=null?it.total:it.amount),0);
+    let up=scnAiNum(it.unitPrice!=null?it.unitPrice:it.price,0);
+    if(!lt&&up)lt=Math.round(up*qty);
+    if(!up&&lt)up=Math.round(lt/qty);
+    return nm&&lt>0?{name:nm.slice(0,80),qty,unitPrice:up,lineTotal:lt}:null;
+  }).filter(Boolean):[];
+  let tax=scnAiNum(d.tax!=null?d.tax:d.vat,0);
+  let svc=scnAiNum(d.svc!=null?d.svc:(d.service!=null?d.service:d.serviceCharge),0);
+  let disc=scnAiNum(d.disc!=null?d.disc:d.discount,0);
+  let tot=scnAiNum(d.total!=null?d.total:d.payable,0);
+  let sub=items.reduce((a,b)=>a+b.lineTotal,0);
+  let comp=Math.max(0,sub+tax+svc-disc);
+  let eff=tot||comp;
+  if(!items.length&&!eff)throw new Error("هوش مصنوعی مبلغی در این تصویر پیدا نکرد؛ عکس واضح‌تری بگیرید.");
+  let dtStr=d.date?scnExtractDate([dt(String(d.date))]):null;
+  if(!dtStr&&d.date)dtStr=ke(String(d.date));
+  let cur=String(d.currency||"").toUpperCase();
+  let currency=cur==="IRR"||cur==="RIAL"?"IRR":"IRT";
+  let mismatch=!!(items.length&&tot>0&&Math.abs(comp-tot)>Math.max(1000,tot*0.02));
+  return{
+    merchant:String(d.merchant||d.title||"").trim().slice(0,60),
+    date:dtStr,subtotal:sub,tax,svc,disc,printedTotal:tot,total:eff,currency,items,mismatch,
+    rawText:String(d.rawText||"")
+  };
+}
+function scnAiErrMsg(status,bodyTxt){
+  let detail="";
+  try{
+    let j0=JSON.parse(bodyTxt||"");
+    let em=j0&&(typeof j0.error==="string"?j0.error:(j0.error&&j0.error.message)||j0.message);
+    if(em)detail=String(em).slice(0,140);
+  }catch{}
+  if(status===401)return"کلید API نامعتبر است. آن را در تنظیمات هوش مصنوعی بررسی کنید.";
+  if(status===403){
+    if(/location|region|country|not supported/i.test(detail))return"سرویس هوش مصنوعی از این IP/منطقه در دسترس نیست (VPN یا Cloudflare Worker لازم است).";
+    if(/free tier|billing/i.test(detail))return"پلن رایگان برای این کلید فعال نیست؛ یک کلید جدید بسازید یا از OpenRouter استفاده کنید.";
+    return"دسترسی رد شد (۴۰۳)"+(detail?": "+detail:"؛ کلید یا VPN را بررسی کنید.");
+  }
+  if(status===404)return"مدل انتخاب‌شده پیدا نشد (۴۰۴). در تنظیمات، نام مدل را خالی بگذارید یا تغییر دهید.";
+  if(status===429)return"سقف درخواست رایگان فعلاً پر شده (۴۲۹). چند ثانیه صبر کنید یا مدل دیگری انتخاب کنید.";
+  if(status>=500)return"سرور هوش مصنوعی موقتاً پاسخگو نیست ("+R(status)+"). دوباره تلاش کنید.";
+  if(status===400)return"درخواست نامعتبر (۴۰۰)"+(detail?": "+detail:".");
+  return"خطا در سرویس هوش مصنوعی ("+R(status)+")"+(detail?": "+detail:".");
+}
+async function scnFetchTimed(url,opts,signal,ms){
+  let ctrl=new AbortController(),timedOut=!1;
+  let tm=setTimeout(()=>{timedOut=!0;ctrl.abort()},ms||35000);
+  let onAb=()=>ctrl.abort();
+  if(signal)signal.addEventListener("abort",onAb,{once:!0});
+  try{return await fetch(url,Object.assign({},opts,{signal:ctrl.signal}))}
+  catch(e){
+    if(signal&&signal.aborted)throw Object.assign(new Error("cancel"),{isCancel:!0});
+    if(timedOut)throw new Error("پاسخ هوش مصنوعی بیش از حد طول کشید؛ دوباره تلاش کنید.");
+    throw new Error("ارتباط با سرور هوش مصنوعی برقرار نشد (اینترنت یا VPN را بررسی کنید).");
+  }finally{
+    clearTimeout(tm);
+    if(signal)signal.removeEventListener("abort",onAb);
+  }
+}
+async function scnRunAi(cfg,payload,signal){
+  let isImg=!!payload.image;
+  if(cfg.provider==="proxy"){
+    let body=isImg?{image:payload.image}:{text:payload.text};
+    let r=await scnFetchTimed(cfg.baseUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)},signal,38000);
+    let txt=await r.text();
+    if(!r.ok)throw new Error(scnAiErrMsg(r.status,txt));
+    return scnNormAiResult(scnExtractJson(txt));
+  }
+  if(cfg.provider==="gemini"){
+    let models=cfg.model?[cfg.model]:["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.1-flash-lite"];
+    let parts=[{text:SCN_AI_PROMPT}];
+    if(isImg){
+      let mm=/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/.exec(payload.image);
+      if(!mm)throw new Error("فرمت تصویر نامعتبر است.");
+      parts.push({inlineData:{mimeType:mm[1],data:mm[2]}});
+    }else{
+      parts.push({text:"Receipt text:\n"+payload.text});
+    }
+    let reqBody=JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json"}});
+    let lastErr="";
+    for(let i=0;i<models.length;i++){
+      let url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(models[i])+":generateContent";
+      let r=await scnFetchTimed(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},body:reqBody},signal,35000);
+      let txt=await r.text();
+      if(r.ok){
+        let data=JSON.parse(txt);
+        let cParts=(data&&data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts)||[];
+        let outTxt=cParts.filter(p=>p&&!p.thought&&typeof p.text==="string").map(p=>p.text).join("\n").trim();
+        if(!outTxt)throw new Error("هوش مصنوعی پاسخی برنگرداند.");
+        return scnNormAiResult(scnExtractJson(outTxt));
+      }
+      lastErr=scnAiErrMsg(r.status,txt);
+      if(i<models.length-1&&(r.status===404||r.status===429||r.status>=500))continue;
+      throw new Error(lastErr);
+    }
+    throw new Error(lastErr||"خطا در Gemini");
+  }
+  // OpenRouter or OpenAI-compatible (OpenAI, AvalAI, GapGPT, Liara, etc.)
+  let isOR=cfg.provider==="openrouter";
+  let base=(isOR?"https://openrouter.ai/api/v1":(cfg.baseUrl||"https://api.openai.com/v1")).replace(/\/+$/,"");
+  let ep=/\/chat\/completions$/i.test(base)?base:base+"/chat/completions";
+  let models=cfg.model?[cfg.model]:(isOR?["google/gemma-4-31b-it:free","nvidia/nemotron-3.5-super-vl:free","openrouter/free"]:["gpt-4o-mini"]);
+  let content=isImg?[{type:"text",text:SCN_AI_PROMPT},{type:"image_url",image_url:{url:payload.image}}]:(SCN_AI_PROMPT+"\n\nReceipt text:\n"+payload.text);
+  let headers={"Content-Type":"application/json","Authorization":"Bearer "+cfg.key};
+  if(isOR)headers["X-Title"]="Dong";
+  let lastErr="";
+  for(let i=0;i<models.length;i++){
+    let r=await scnFetchTimed(ep,{method:"POST",headers,body:JSON.stringify({model:models[i],messages:[{role:"user",content}]})},signal,40000);
+    let txt=await r.text();
+    if(r.ok){
+      let data=JSON.parse(txt);
+      let mc=data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
+      let outTxt=Array.isArray(mc)?mc.map(p=>p&&p.text||"").join("\n"):String(mc||"");
+      if(!outTxt.trim())throw new Error("هوش مصنوعی پاسخی برنگرداند.");
+      return scnNormAiResult(scnExtractJson(outTxt));
+    }
+    lastErr=scnAiErrMsg(r.status,txt);
+    if(i<models.length-1&&(r.status===404||r.status===429||r.status===502||r.status===503))continue;
+    throw new Error(lastErr);
+  }
+  throw new Error(lastErr||"خطا در سرویس هوش مصنوعی");
 }
 function openScan(reopen){
   F();
@@ -902,6 +1109,10 @@ function openScan(reopen){
     status:"آماده‌سازی تصویر…",
     prog:0,
     err:"",
+    aiFail:null,
+    aiBusy:!1,
+    aiForm:null,
+    showKey:!1,
     draft:prev?JSON.parse(JSON.stringify(Object.assign({},prev,{file:null}))):null,
     showExt:!1,
     showRaw:!1,
@@ -1011,12 +1222,40 @@ function openScan(reopen){
     workerRef=w;
     return w;
   };
-  let runOcr=async(file,rot,high,crop,manualHigh)=>{
+  let runOcr=async(file,rot,high,crop,manualHigh,forceBasic)=>{
     if(!file)return;
-    if(file.type&&!file.type.startsWith("image/")){st.err="فقط فایل تصویر (JPG / PNG) پشتیبانی می‌شود.";draw();return}
-    if(file.size>15*1024*1024){st.err="حجم عکس زیاد است (حداکثر ۱۵ مگابایت).";draw();return}
+    if(file.type&&!file.type.startsWith("image/")){st.err="فقط فایل تصویر (JPG / PNG) پشتیبانی می‌شود.";st.aiFail=null;draw();return}
+    if(file.size>15*1024*1024){st.err="حجم عکس زیاد است (حداکثر ۱۵ مگابایت).";st.aiFail=null;draw();return}
     cancelled=!1;st.file=file;st.rot=rot||0;st.high=!!high;st.crop=crop||null;
-    st.err="";st.step="ocr";st.status="برش خودکار، صاف‌کردن کجی و حذف سایه…";st.prog=0.06;
+    st.err="";st.aiFail=null;st.step="ocr";
+    let aiCfg=!forceBasic?scnActiveAi():null;
+    if(aiCfg){
+      st.aiBusy=!0;st.status="آماده‌سازی تصویر برای هوش مصنوعی…";st.prog=0.18;draw();
+      let imgData;
+      try{
+        imgData=await scnMakeAiImage(file,st.rot,st.crop);
+        if(!alive()||cancelled)return;
+        st.thumb=imgData.thumb;st.status="✨ در حال خواندن فاکتور با هوش مصنوعی…";st.prog=0.62;draw();
+      }catch{
+        if(!alive()||cancelled)return;
+        st.aiBusy=!1;st.err="خواندن تصویر ممکن نشد؛ عکس دیگری امتحان کنید.";st.step="pick";draw();return;
+      }
+      aiCtrl=new AbortController();
+      try{
+        let aiRes=await scnRunAi(aiCfg,{image:imgData.aiUrl},aiCtrl.signal);
+        aiCtrl=null;st.aiBusy=!1;
+        if(!alive()||cancelled)return;
+        st.rawText=aiRes.rawText||"";
+        mkDraft(aiRes,"ai");
+        st.step="review";draw();return;
+      }catch(e){
+        aiCtrl=null;st.aiBusy=!1;
+        if(!alive()||cancelled||(e&&e.isCancel))return;
+        st.err=(e&&e.message)||"خطا در تحلیل با هوش مصنوعی.";
+        st.aiFail="img";st.step="pick";st.tab="img";draw();return;
+      }
+    }
+    st.aiBusy=!1;st.status="برش خودکار، صاف‌کردن کجی و حذف سایه…";st.prog=0.06;
     draw();
     let prep;
     try{
@@ -1029,19 +1268,6 @@ function openScan(reopen){
     }catch{
       if(!alive()||cancelled)return;
       st.err="خواندن تصویر ممکن نشد؛ عکس دیگری امتحان کنید.";st.step="pick";draw();return;
-    }
-    // Optional server-side Vision AI hook if window.DONG_SCAN_API is configured
-    if(typeof window.DONG_SCAN_API==="string"&&/^https?:\/\//.test(window.DONG_SCAN_API)){
-      updProg("تحلیل هوشمند فاکتور…",0.5);
-      aiCtrl=new AbortController();
-      let aiRes=await scnTryRemoteAi(prep.thumb,aiCtrl.signal);
-      aiCtrl=null;
-      if(!alive()||cancelled)return;
-      if(aiRes){
-        st.rawText=aiRes.rawText||"";
-        mkDraft(aiRes,"ai");
-        st.step="review";draw();return;
-      }
     }
     try{
       let w=await ensureWorker();
@@ -1078,10 +1304,27 @@ function openScan(reopen){
       st.step="pick";st.tab="txt";draw();
     }
   };
-  let analyzeTxt=()=>{
+  let analyzeTxt=async forceBasic=>{
     let t=(st.rawText||"").trim();
-    if(t.length<4){st.err="متن فاکتور خیلی کوتاه است.";draw();return}
-    st.err="";
+    if(t.length<4){st.err="متن فاکتور خیلی کوتاه است.";st.aiFail=null;draw();return}
+    st.err="";st.aiFail=null;
+    let aiCfg=!forceBasic?scnActiveAi():null;
+    if(aiCfg){
+      cancelled=!1;st.aiBusy=!0;st.thumb="";st.step="ocr";st.status="✨ در حال تحلیل متن با هوش مصنوعی…";st.prog=0.6;draw();
+      aiCtrl=new AbortController();
+      try{
+        let aiRes=await scnRunAi(aiCfg,{text:t},aiCtrl.signal);
+        aiCtrl=null;st.aiBusy=!1;
+        if(!alive()||cancelled)return;
+        st.rawText=t;mkDraft(aiRes,"ai");
+        st.step="review";draw();return;
+      }catch(e){
+        aiCtrl=null;st.aiBusy=!1;
+        if(!alive()||cancelled||(e&&e.isCancel))return;
+        st.err=(e&&e.message)||"خطا در تحلیل با هوش مصنوعی.";
+        st.aiFail="txt";st.step="pick";st.tab="txt";draw();return;
+      }
+    }
     let parsed=parseReceiptText(t);
     st.rawText=parsed.rawText||t;
     mkDraft(parsed,st.thumb?"img":"txt");
@@ -1161,12 +1404,83 @@ function openScan(reopen){
   };
   let fmtInp=v=>v>0?R(v):"";
   let parseQty=s=>{let v=parseFloat(dt(s).replace(/[^0-9.]/g,""));return Number.isFinite(v)&&v>0?Number(v.toFixed(2)):0};
+  let openAiCfg=()=>{
+    let cur=scnGetLocalAi()||{provider:"gemini",key:"",model:"",baseUrl:""};
+    st.aiForm=Object.assign({},cur);st.showKey=!1;st.err="";st.aiFail=null;st.step="ai";draw();
+  };
   let draw=()=>{
     let shs=l("shs");if(!shs||!alive())return;
-    let errHtml=st.err?`<div class="scn-warn" style="background:var(--no-bg);border-color:transparent;color:var(--no)"><span>${x(st.err)}</span></div>`:"";
+    let errActs="";
+    if(st.err&&st.aiFail){
+      errActs=`<div class="scn-err-acts">
+        <button type="button" class="pr" id="scnAiRetry">تلاش مجدد</button>
+        <button type="button" id="scnAiCfgE">تنظیمات AI</button>
+        <button type="button" id="scnAiFb">${st.aiFail==="img"?"ادامه با OCR ساده":"تحلیل ساده (بدون AI)"}</button>
+      </div>`;
+    }
+    let errHtml=st.err?`<div class="scn-warn" style="background:var(--no-bg);border-color:transparent;color:var(--no)"><span>${x(st.err)}</span>${errActs}</div>`:"";
+    if(st.step==="ai"){
+      let af=st.aiForm||{provider:"gemini",key:"",model:"",baseUrl:""};
+      let siteUrl=scnSiteAiUrl(),hasSaved=!!scnGetLocalAi();
+      let modelPh={gemini:"خودکار (gemini-3.5-flash-lite)",openrouter:"خودکار (gemma-4-31b-it:free)",openai:"gpt-4o-mini"}[af.provider]||"";
+      let hint={
+        gemini:"کلید رایگان را از aistudio.google.com/apikey بگیرید. (ممکن است روی IP ایران نیاز به VPN داشته باشد.)",
+        openrouter:"کلید رایگان را از openrouter.ai/keys بگیرید؛ بدون کارت بانکی با مدل‌های بینایی رایگان کار می‌کند.",
+        openai:"برای OpenAI یا سرویس‌های ایرانی سازگار (مثل AvalAI، GapGPT، لیارا) آدرس Base URL و کلید را وارد کنید.",
+        proxy:"آدرس Cloudflare Worker (worker.js) یا فایل scan.php روی هاست خودتان را وارد کنید."
+      }[af.provider]||"";
+      shs.innerHTML=`<div class="shn">✨ تنظیمات هوش مصنوعی</div>
+        <div class="s" style="text-align:center;margin-bottom:10px;line-height:1.7">با هوش مصنوعی، حتی فاکتورهای کج، چروک و دست‌نویس با دقت بالا خوانده می‌شوند. کلید فقط در همین مرورگر ذخیره می‌شود.</div>
+        ${siteUrl?`<div class="scn-aibar on"><span>✓ هوش مصنوعی از طریق سرور سایت برای همه فعال است.</span></div>`:""}
+        ${errHtml}
+        <div class="lab">سرویس‌دهنده</div>
+        <select id="scnAiPr">
+          <option value="gemini"${af.provider==="gemini"?" selected":""}>Google Gemini (پیشنهادی · رایگان)</option>
+          <option value="openrouter"${af.provider==="openrouter"?" selected":""}>OpenRouter (مدل‌های رایگان)</option>
+          <option value="openai"${af.provider==="openai"?" selected":""}>OpenAI / سرویس ایرانی (AvalAI و…)</option>
+          <option value="proxy"${af.provider==="proxy"?" selected":""}>سرور اختصاصی (worker.js / scan.php)</option>
+        </select>
+        ${af.provider==="proxy"||af.provider==="openai"?`<div class="lab">${af.provider==="proxy"?"آدرس سرور اسکن":"آدرس Base URL"}</div>
+          <input type="text" id="scnAiUrl" dir="ltr" style="text-align:left" value="${x(af.baseUrl)}" placeholder="${af.provider==="proxy"?"https://dong-scan.example.workers.dev":"https://api.openai.com/v1"}">`:""}
+        ${af.provider!=="proxy"?`<div class="lab">کلید API</div>
+          <div class="r">
+            <input type="${st.showKey?"text":"password"}" class="scn-pw" id="scnAiKey" autocomplete="off" spellcheck="false" value="${x(af.key)}" placeholder="${af.provider==="gemini"?"AIza...":"sk-..."}">
+            <button type="button" class="scn-mini" id="scnAiEye" style="min-height:44px;padding:0 12px">${st.showKey?"مخفی":"نمایش"}</button>
+          </div>
+          <div class="lab">نام مدل (اختیاری)</div>
+          <input type="text" id="scnAiMod" dir="ltr" style="text-align:left" value="${x(af.model)}" placeholder="${x(modelPh)}">`:""}
+        <div class="s" style="line-height:1.7;margin:2px 2px 10px">${x(hint)}</div>
+        <button type="button" class="sb primary" id="scnAiSav">ذخیره و فعال‌سازی</button>
+        ${hasSaved?'<button type="button" class="sb dn" id="scnAiDel">حذف کلید ذخیره‌شده</button>':""}
+        <button type="button" class="sb" id="scnAiBk">بازگشت</button>`;
+      l("scnAiPr").onchange=e=>{af.provider=e.target.value;if(af.provider!=="openai"&&af.provider!=="proxy")af.baseUrl="";af.model="";st.err="";draw()};
+      if(l("scnAiUrl"))l("scnAiUrl").oninput=e=>{af.baseUrl=e.target.value};
+      if(l("scnAiKey"))l("scnAiKey").oninput=e=>{af.key=e.target.value};
+      if(l("scnAiMod"))l("scnAiMod").oninput=e=>{af.model=e.target.value};
+      if(l("scnAiEye"))l("scnAiEye").onclick=()=>{st.showKey=!st.showKey;draw()};
+      l("scnAiSav").onclick=()=>{
+        let p=af.provider,ky=(af.key||"").trim(),md=(af.model||"").trim(),bu=(af.baseUrl||"").trim();
+        if(p==="proxy"){
+          if(!/^https?:\/\//.test(bu)){st.err="آدرس سرور باید با https:// شروع شود.";draw();return}
+          scnSetLocalAi({provider:p,key:"",model:"",baseUrl:bu});
+        }else{
+          if(ky.length<8){st.err="کلید API را کامل وارد کنید.";draw();return}
+          if(p==="openai"&&bu&&!/^https?:\/\//.test(bu)){st.err="آدرس Base URL باید با https:// شروع شود.";draw();return}
+          scnSetLocalAi({provider:p,key:ky,model:md,baseUrl:p==="openai"?bu:""});
+        }
+        st.err="";st.step="pick";Z("هوش مصنوعی فعال شد ✓");draw();
+      };
+      if(l("scnAiDel"))l("scnAiDel").onclick=()=>{scnSetLocalAi(null);st.err="";st.step="pick";Z("کلید حذف شد");draw()};
+      l("scnAiBk").onclick=()=>{st.err="";st.step="pick";draw()};
+      return;
+    }
     if(st.step==="pick"){
+      let aiCfg=scnActiveAi();
+      let aiBar=aiCfg
+        ?`<div class="scn-aibar on"><span>✨ <b>${x(aiCfg.from==="site"?"هوش مصنوعی فعال است":"هوش مصنوعی فعال ("+scnAiLabel(aiCfg)+")")}</b></span><button type="button" class="scn-aibtn" id="scnAiOpen">تنظیمات</button></div>`
+        :`<div class="scn-aibar"><span>موتور فعلی: <b>OCR ساده</b> (دقت محدود)</span><button type="button" class="scn-aibtn" id="scnAiOpen">✨ فعال‌سازی هوش مصنوعی</button></div>`;
       shs.innerHTML=`<div class="shn">🧾 اسکن فاکتور</div>
-        <div class="s" style="text-align:center;margin-bottom:10px">از فاکتور چاپی یا رسید کارتخوان عکس بگیرید تا مبلغ، تاریخ و سهم اقلام خودکار محاسبه شود.</div>
+        ${aiBar}
         ${errHtml}
         <div class="seg" id="scnSeg"><div data-t="img" class="${st.tab==="img"?"on":""}">عکس فاکتور</div><div data-t="txt" class="${st.tab==="txt"?"on":""}">متن فاکتور</div></div>
         ${st.tab==="img"?`<div class="scn-drop" id="scnDp">
@@ -1174,34 +1488,38 @@ function openScan(reopen){
             <button type="button" class="scn-tile pr" id="scnCam"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>عکس با دوربین</span></button>
             <button type="button" class="scn-tile" id="scnGal"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>انتخاب از گالری</span></button>
           </div>
-          <div class="s" style="margin-top:10px;line-height:1.7">نزدیک، صاف و در نور خوب عکس بگیرید. برای فاکتور دست‌نویس یا خیلی چروک، متن را با Google Lens کپی کرده و در تب «متن فاکتور» بچسبانید.</div>
+          <div class="s" style="margin-top:10px;line-height:1.7">${aiCfg?"از فاکتور چاپی، دست‌نویس یا رسید کارتخوان عکس بگیرید تا هوش مصنوعی اقلام، مالیات و مبلغ کل را استخراج کند.":"برای دقت بالا (حتی روی فاکتور کج، چروک یا دست‌نویس)، دکمهٔ «فعال‌سازی هوش مصنوعی» بالا را بزنید."}</div>
           <input type="file" id="scnInC" accept="image/*" capture="environment" style="display:none">
           <input type="file" id="scnInG" accept="image/*" style="display:none">
         </div>
         <div style="text-align:center;margin-top:8px"><button type="button" class="g" id="scnMan" style="font-size:12.5px;color:var(--ac)">+ وارد کردن اقلام فاکتور به‌صورت دستی</button></div>`:`
         <textarea class="scn-ta" id="scnTa" placeholder="متن فاکتور، پیامک بانکی یا خروجی Google Lens را اینجا بچسبانید…&#10;مثلاً:&#10;رستوران شمشک&#10;تاریخ: ۱۴۰۴/۰۹/۱۲&#10;کباب کوبیده ۲ ۳۲۰,۰۰۰ ۶۴۰,۰۰۰&#10;سالاد شیرازی ۱ ۶۵,۰۰۰&#10;مالیات: ۶۳,۴۵۰&#10;قابل پرداخت: ۷۶۸,۴۵۰">${x(st.rawText)}</textarea>
-        <button type="button" class="sb primary" id="scnGoTxt">تحلیل متن فاکتور</button>`}
+        <button type="button" class="sb primary" id="scnGoTxt">${aiCfg?"✨ تحلیل متن با هوش مصنوعی":"تحلیل متن فاکتور"}</button>`}
         <button type="button" class="sb" id="sx">انصراف</button>`;
-      shs.querySelectorAll("#scnSeg div").forEach(el=>{el.onclick=()=>{st.tab=el.dataset.t;st.err="";draw()}});
+      l("scnAiOpen").onclick=openAiCfg;
+      if(l("scnAiRetry"))l("scnAiRetry").onclick=()=>{if(st.aiFail==="img"&&st.file)runOcr(st.file,st.rot,st.high,st.crop,!1,!1);else analyzeTxt(!1)};
+      if(l("scnAiCfgE"))l("scnAiCfgE").onclick=openAiCfg;
+      if(l("scnAiFb"))l("scnAiFb").onclick=()=>{if(st.aiFail==="img"&&st.file)runOcr(st.file,st.rot,st.high,st.crop,!1,!0);else analyzeTxt(!0)};
+      shs.querySelectorAll("#scnSeg div").forEach(el=>{el.onclick=()=>{st.tab=el.dataset.t;st.err="";st.aiFail=null;draw()}});
       l("sx").onclick=close;
       if(st.tab==="img"){
         let inC=l("scnInC"),inG=l("scnInG"),dp=l("scnDp");
         l("scnCam").onclick=()=>inC.click();
         l("scnGal").onclick=()=>inG.click();
-        inC.onchange=()=>{let fl=inC.files&&inC.files[0];if(fl)runOcr(fl,0,!1,null,!1)};
-        inG.onchange=()=>{let fl=inG.files&&inG.files[0];if(fl)runOcr(fl,0,!1,null,!1)};
+        inC.onchange=()=>{let fl=inC.files&&inC.files[0];if(fl)runOcr(fl,0,!1,null,!1,!1)};
+        inG.onchange=()=>{let fl=inG.files&&inG.files[0];if(fl)runOcr(fl,0,!1,null,!1,!1)};
         dp.ondragover=e=>{e.preventDefault();dp.classList.add("drag")};
         dp.ondragleave=()=>dp.classList.remove("drag");
-        dp.ondrop=e=>{e.preventDefault();dp.classList.remove("drag");let fl=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(fl)runOcr(fl,0,!1,null,!1)};
+        dp.ondrop=e=>{e.preventDefault();dp.classList.remove("drag");let fl=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(fl)runOcr(fl,0,!1,null,!1,!1)};
         l("scnMan").onclick=()=>{
-          st.err="";st.thumb="";st.file=null;st.rawText="";st.crop=null;
+          st.err="";st.aiFail=null;st.thumb="";st.file=null;st.rawText="";st.crop=null;
           mkDraft({items:[{name:"",qty:1,unitPrice:0,lineTotal:0}],total:0,currency:"IRT"},"man");
           st.draft.splitMode="items";st.step="review";draw();
         };
       }else{
         let ta=l("scnTa");
         ta.oninput=()=>{st.rawText=ta.value};
-        l("scnGoTxt").onclick=()=>{st.rawText=ta.value;analyzeTxt()};
+        l("scnGoTxt").onclick=()=>{st.rawText=ta.value;analyzeTxt(!1)};
       }
       return;
     }
@@ -1249,13 +1567,13 @@ function openScan(reopen){
       return;
     }
     if(st.step==="ocr"){
-      shs.innerHTML=`<div class="shn">در حال خواندن فاکتور…</div>
-        <div class="scn-prev busy">${st.thumb?`<img src="${st.thumb}" alt="فاکتور">`:`<div class="s" style="padding:48px 16px;color:#cbd5e1">در حال آماده‌سازی تصویر…</div>`}</div>
+      shs.innerHTML=`<div class="shn">${st.aiBusy?"✨ تحلیل با هوش مصنوعی…":"در حال خواندن فاکتور…"}</div>
+        <div class="scn-prev busy">${st.thumb?`<img src="${st.thumb}" alt="فاکتور">`:`<div class="s" style="padding:48px 16px;color:#cbd5e1">${st.aiBusy?"در حال تحلیل هوشمند…":"در حال آماده‌سازی تصویر…"}</div>`}</div>
         <div style="display:flex;justify-content:space-between;align-items:center"><span class="s" id="scnSt" style="font-weight:600;color:var(--tx)">${x(st.status)}</span><span class="s" id="scnPc">${R(Math.round(st.prog*100))}٪</span></div>
         <div class="scn-bar"><i id="scnBr" style="width:${Math.round(st.prog*100)}%"></i></div>
-        <div class="s" style="text-align:center;margin:6px 0 10px">پردازش تصویر داخل مرورگر انجام می‌شود (فقط بار اول مدل فارسی دریافت می‌شود).</div>
+        <div class="s" style="text-align:center;margin:6px 0 10px">${st.aiBusy?"لطفاً چند ثانیه صبر کنید…":"پردازش تصویر داخل مرورگر انجام می‌شود (فقط بار اول مدل فارسی دریافت می‌شود)."}</div>
         <button type="button" class="sb" id="scnStop">انصراف</button>`;
-      l("scnStop").onclick=()=>{abortOcr();st.step="pick";draw()};
+      l("scnStop").onclick=()=>{abortOcr();st.aiBusy=!1;st.step="pick";draw()};
       return;
     }
     // step === "review"
@@ -1265,7 +1583,7 @@ function openScan(reopen){
       ${st.file?`<div style="display:flex;gap:5px;flex-wrap:wrap">
         <button type="button" class="scn-mini" id="scnCrp" title="برش محدوده فاکتور">✂ برش${st.crop?" ✓":""}</button>
         <button type="button" class="scn-mini" id="scnRot" title="چرخش ۹۰ درجه و اسکن مجدد">↻ چرخش</button>
-        <button type="button" class="scn-mini" id="scnHi">${st.high?"حالت عادی":"کنتراست بالا"}</button>
+        ${d.src!=="ai"?`<button type="button" class="scn-mini" id="scnHi">${st.high?"حالت عادی":"کنتراست بالا"}</button>`:""}
       </div>`:""}
     </div><div class="scn-thumb-big${st.showBig?" open":""}" id="scnBig"><img src="${st.thumb}" alt="فاکتور"></div>`:"";
     let curWarn=d.currency==="IRR"?`<div class="scn-warn"><span>به نظر می‌رسد مبالغ این فاکتور به <b>ریال</b> هستند.</span><button type="button" id="scnToT">تبدیل به تومان (÷۱۰)</button></div>`:"";
@@ -1314,7 +1632,7 @@ function openScan(reopen){
       <button type="button" class="g" id="scnTogRaw" style="font-size:12px;padding:3px 6px">${st.showRaw?"▾ بستن متن خام":"◂ نمایش / ویرایش متن خوانده‌شده"}</button>
       ${st.showRaw?`<div style="margin-top:6px"><textarea class="scn-ta" id="scnRawTa" style="min-height:96px;font-size:12px">${x(st.rawText)}</textarea><button type="button" class="scn-mini" id="scnReP" style="width:100%;padding:7px">تحلیل مجدد متن</button></div>`:""}
     </div>`:"";
-    shs.innerHTML=`<div class="shn">بازبینی فاکتور</div>
+    shs.innerHTML=`<div class="shn">بازبینی فاکتور${d.src==="ai"?'<span class="scn-aibadge">✨ هوش مصنوعی</span>':""}</div>
       ${errHtml}${thumbBar}${curWarn}
       <div class="r" style="margin-bottom:8px">
         <input type="text" id="scnTt" value="${x(d.title)}" placeholder="بابت / نام فروشگاه" style="flex:1.65">
@@ -1333,7 +1651,7 @@ function openScan(reopen){
     if(l("scnTogBig"))l("scnTogBig").onclick=()=>{st.showBig=!st.showBig;draw()};
     if(l("scnCrp"))l("scnCrp").onclick=()=>{st.cropDraft=null;st.step="crop";draw()};
     if(l("scnRot"))l("scnRot").onclick=()=>runOcr(st.file,(st.rot+90)%360,st.high,null,!1);
-    if(l("scnHi"))l("scnHi").onclick=()=>runOcr(st.file,st.rot,!st.high,st.crop,!0);
+    if(l("scnHi"))l("scnHi").onclick=()=>runOcr(st.file,st.rot,!st.high,st.crop,!0,!0);
     if(l("scnToT"))l("scnToT").onclick=()=>scaleDraft(0.1);
     if(l("scnDiv"))l("scnDiv").onclick=()=>scaleDraft(d.scaled?10:0.1);
     l("scnTt").oninput=e=>{d.title=e.target.value};
@@ -1399,9 +1717,9 @@ function openScan(reopen){
     }
     if(l("scnTogRaw"))l("scnTogRaw").onclick=()=>{st.showRaw=!st.showRaw;draw()};
     if(l("scnRawTa"))l("scnRawTa").oninput=e=>{st.rawText=e.target.value};
-    if(l("scnReP"))l("scnReP").onclick=()=>{let ta=l("scnRawTa");if(ta)st.rawText=ta.value;analyzeTxt()};
+    if(l("scnReP"))l("scnReP").onclick=()=>{let ta=l("scnRawTa");if(ta)st.rawText=ta.value;analyzeTxt(d.src!=="ai")};
     l("scnApply").onclick=applyToForm;
-    l("scnNew").onclick=()=>{st.step="pick";st.err="";st.draft=null;st.thumb="";st.file=null;st.rawText="";st.crop=null;draw()};
+    l("scnNew").onclick=()=>{st.step="pick";st.err="";st.aiFail=null;st.draft=null;st.thumb="";st.file=null;st.rawText="";st.crop=null;draw()};
     l("sx").onclick=close;
   };
   draw();
