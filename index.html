@@ -86,7 +86,54 @@
 </head>
   <body>
     <div class="w" id="app"><div class="msg">در حال بارگذاری…</div></div>
-    <script>(()=>{var be=!1;function ve(){if(be)return;be=!0;let Et=window.DONG_API||"https://higermattress.ir/dong-api/api.php",It=/^https?:\/\//.test(Et)&&!/YOUR/i.test(Et),q="";try{q=localStorage.getItem("dong_uid")||"",q||(q=[...crypto.getRandomValues(new Uint8Array(16))].map(t=>t.toString(16).padStart(2,"0")).join(""),localStorage.setItem("dong_uid",q))}catch{q=Math.random().toString(36).slice(2)+Date.now().toString(36)}let Bt=t=>{let e=t.lastIndexOf("/");return[t.slice(0,e),t.slice(e+1)]},tt=t=>({docs:t.map(e=>({id:e.id,data:()=>e.data,pending:!1})),empty:!t.length,metadata:{fromCache:!1}}),et=async(t,e=12e3)=>{let n=new AbortController,o=setTimeout(()=>n.abort(),e);try{let r=await fetch(Et,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(Object.assign({uid:q},t)),signal:n.signal}),s=await r.json();if(!r.ok||s.error)throw new Error(s.error||"http");return s}finally{clearTimeout(o)}};function xe(){let t=new Map,e=0,n=null,o=!1,r=!1;async function s(){if(o){r=!0;return}if(!(!t.size||document.hidden)){o=!0;try{let a=[...t.values()];((await et({op:"poll",subs:a.map(c=>({col:c.col,v:c.v}))})).changes||[]).forEach(c=>{let d=a[c.i];d&&t.has(d.id)&&(d.v=c.v,d.cb(tt(c.docs||[])))})}catch{}o=!1,r&&(r=!1,s())}}document.addEventListener("visibilitychange",()=>{document.hidden||s()});let i=async a=>{let m=await et(a);return setTimeout(s,30),m};return{isRemote:!0,wipeRemote:async a=>{await i({op:"wipe",gid:a})},collection:a=>({onSnapshot:m=>{let c={id:++e,col:a,v:null,cb:m};return t.set(c.id,c),n||(n=setInterval(s,3e3)),s(),()=>{t.delete(c.id)}},add:m=>i({op:"set",col:a,id:Date.now().toString(36)+Math.random().toString(36).slice(2,10),data:m}),get:async()=>tt((await et({op:"list",col:a})).docs||[])}),doc:a=>{let[m,c]=Bt(a);return{get:async()=>{let d=await et({op:"get",col:m,id:c});return{exists:!!d.exists,data:()=>d.data,id:c}},set:d=>i({op:"set",col:m,id:c,data:d}),update:d=>i({op:"update",col:m,id:c,data:d}),delete:()=>i({op:"delete",col:m,id:c})}}}}function we(t){let e="dong_local_store_v1",n={};try{n=JSON.parse(localStorage.getItem(e)||"{}")||{}}catch{n={}}let o=()=>{try{localStorage.setItem(e,JSON.stringify(n))}catch{}};try{if(!localStorage.getItem("dong_demo_seeded_v1")&&Object.keys(n).length===0){localStorage.setItem("dong_demo_seeded_v1","1");let m="demo_shomal",c="4829",d=Date.now(),v=nt(),M="p_amir",T="p_sara",u="p_reza",g="p_mina";n.codes={[c]:{gid:m}},n["gx_"+m]={meta1:{t:"meta",name:"\u0633\u0641\u0631 \u0634\u0645\u0627\u0644",vc:c,owner:t,at:d-864e5},[M]:{t:"person",id:M,name:"\u0627\u0645\u06CC\u0631",at:d-85e6},[T]:{t:"person",id:T,name:"\u0633\u0627\u0631\u0627",at:d-849e5},[u]:{t:"person",id:u,name:"\u0631\u0636\u0627",at:d-848e5},[g]:{t:"person",id:g,name:"\u0645\u06CC\u0646\u0627",at:d-847e5},["claim_"+M]:{t:"claim",pid:M,by:t,at:d-84e6},exp1:{t:"exp",id:"exp1",title:"\u0627\u062C\u0627\u0631\u0647 \u0648\u06CC\u0644\u0627",amount:24e5,payer:M,shares:{[M]:6e5,[T]:6e5,[u]:6e5,[g]:6e5},date:v,custom:!1,by:M,at:d-72e5},exp2:{t:"exp",id:"exp2",title:"\u0634\u0627\u0645 \u0631\u0633\u062A\u0648\u0631\u0627\u0646",amount:98e4,payer:T,shares:{[M]:28e4,[T]:22e4,[u]:26e4,[g]:22e4},date:v,custom:!0,by:T,at:d-36e5}},n["data/users/"+t]={j_demo:{t:"joined",v:2,id:"j_demo",gid:m,role:"admin",name:"\u0633\u0641\u0631 \u0634\u0645\u0627\u0644",me:M,at:d-86e6}},o()}}catch{}let r=new Map,s=0,i=m=>{let c=n[m]||{};return Object.keys(c).map(d=>({id:d,data:JSON.parse(JSON.stringify(c[d]))}))},a=m=>{let c=tt(i(m));r.forEach(d=>{d.col===m&&queueMicrotask(()=>d.cb(c))})};return window.addEventListener("storage",m=>{if(m.key===e)try{n=JSON.parse(m.newValue||"{}")||{};let c=new Set;r.forEach(d=>c.add(d.col)),c.forEach(d=>a(d))}catch{}}),{isRemote:!1,collection:m=>({onSnapshot:c=>{let d=++s;return r.set(d,{col:m,cb:c}),queueMicrotask(()=>c(tt(i(m)))),()=>{r.delete(d)}},add:async c=>{let d=Date.now().toString(36)+Math.random().toString(36).slice(2,10);return n[m]||(n[m]={}),n[m][d]=JSON.parse(JSON.stringify(c)),o(),a(m),{id:d}},get:async()=>tt(i(m))}),doc:m=>{let[c,d]=Bt(m);return{get:async()=>{let v=!!(n[c]&&d in n[c]);return{exists:v,data:()=>v?JSON.parse(JSON.stringify(n[c][d])):void 0,id:d}},set:async v=>{n[c]||(n[c]={}),n[c][d]=JSON.parse(JSON.stringify(v)),o(),a(c)},update:async v=>{n[c]||(n[c]={}),n[c][d]=Object.assign({},n[c][d]||{},JSON.parse(JSON.stringify(v))),o(),a(c)},delete:async()=>{n[c]&&d in n[c]&&(delete n[c][d],Object.keys(n[c]).length||delete n[c],o(),a(c))}}}}}"serviceWorker"in navigator&&location.protocol.startsWith("http")&&navigator.serviceWorker.register("./sw.js").catch(()=>{});let l=t=>document.getElementById(t),x=t=>String(t??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e]||e),dt=t=>String(t??"").replace(/[۰-۹]/g,e=>String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(e))).replace(/[٠-٩]/g,e=>String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(e))),j=t=>String(t??"").replace(/\d/g,e=>"\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9"[+e]),R=t=>Math.round(t).toLocaleString("fa-IR"),N=t=>Number(dt(t).replace(/[^0-9]/g,""))||0,I=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36),Jt=t=>String(t).padStart(2,"0");function nt(){let t={};return new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date).forEach(e=>{t[e.type]=e.value}),t.year+"/"+t.month+"/"+t.day}function ke(t){let e=dt(t).trim().replace(/[-.]/g,"/").match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);if(!e)return null;let n=+e[2],o=+e[3];return n<1||n>12||o<1||o>31?null:e[1]+"/"+Jt(n)+"/"+Jt(o)}let $=t=>R(t)+" \u062A\u0648\u0645\u0627\u0646",St=6048e5;function Wt(t){let e={};return new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(t)).forEach(n=>{e[n.type]=n.value}),j(e.year+"/"+e.month+"/"+e.day+" - "+e.hour+":"+e.minute)}let Gt='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',Ft='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',zt='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';function Ut(){let t=document.documentElement.getAttribute("data-theme");return t==="dark"?!0:t==="light"?!1:window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}function Ee(){let t=Ut()?"light":"dark";document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem("dong_theme",t)}catch{}let e=l("thm");e&&(e.innerHTML=t==="dark"?Ft:zt)}function Se(t){let e=dt(t).replace(/[٬,،\s]/g,"").replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-");if(!e||!/^[0-9+\-*/().%]+$/.test(e))return NaN;let n=0,o=!1,r=()=>{o=!1;let a;if(e[n]==="-")return n++,-r();if(e[n]==="("){if(n++,a=i(),e[n]!==")")throw 0;n++}else{let m=n;for(;/[0-9.]/.test(e[n]||"");)n++;if(m===n)throw 0;a=parseFloat(e.slice(m,n))}return e[n]==="%"?(n++,a/=100,o=!0):o=!1,a},s=()=>{let a=r(),m=o;for(;e[n]==="*"||e[n]==="/";){let c=e[n++],d=r();a=c==="*"?a*d:a/d,m=!1}return o=m,a},i=()=>{let a=s();for(;e[n]==="+"||e[n]==="-";){let m=e[n++],c=s();o&&(c=a*c),a=m==="+"?a+c:a-c,o=!1}return a};try{let a=i();return n===e.length&&isFinite(a)?Math.round(a):NaN}catch{return NaN}}let E,W=q,_=[],k=null,ut=null,B="home",D={},U=!1,G=!1,K=!1,O=0,f={payer:"",sel:{},mode:"equal",cust:{},ex:{},car:{},edit:null,cl:0,auto:null,open:null},ot=()=>"data/users/"+W,Mt=()=>E.collection(ot()),Kt="dong_ob",A=[];try{A=JSON.parse(localStorage.getItem(Kt)||"[]")}catch{A=[]}let Lt=()=>{try{localStorage.setItem(Kt,JSON.stringify(A))}catch{}},Qt=(t,e)=>Promise.race([t,new Promise((n,o)=>setTimeout(()=>o("timeout"),e))]),Vt=t=>t==="timeout"||t&&t.code==="unavailable";function Tt(){let t=l("obn");if(!t)return;let e=(k&&k.entries?k.entries.filter(n=>n._pending).length:0)+A.length;t.style.display=e?"":"none",t.textContent=e?"\u23F3 "+R(e)+" \u0645\u0648\u0631\u062F \u0627\u0631\u0633\u0627\u0644 \u0646\u0634\u062F\u0647\u061B \u0628\u0627 \u0628\u0631\u0642\u0631\u0627\u0631\u06CC \u0627\u06CC\u0646\u062A\u0631\u0646\u062A \u062E\u0648\u062F\u06A9\u0627\u0631 \u0627\u0631\u0633\u0627\u0644 \u0645\u06CC\u200C\u0634\u0648\u062F.":""}let $t=!1;async function Ct(){if(!($t||!A.length||!E)){for($t=!0;A.length;)try{await Qt(E.doc(A[0].path).set(A[0].data),1e4),A.shift(),Lt()}catch(t){if(Vt(t))break;A.shift(),Lt()}$t=!1,Tt(),B==="group"&&k&&J()}}window.addEventListener("online",Ct),setInterval(Ct,15e3),document.addEventListener("focusin",t=>{let e=t.target;f.focus&&e&&!e.closest("#shr")&&!e.closest("#kp")&&F()});function Yt(t,e,n,o,r,s){t.onclick=()=>{let i=a=>typeof a=="function"?a():a;Rt(i(n)||"\u0645\u0637\u0645\u0626\u0646\u06CC\u061F",i(o)||"",r||"\u0622\u0631\u0647",e,s)}}let _t=()=>{let t=new Set(_.filter(e=>e.t==="del").map(e=>e.ref));return _.filter(e=>e.t==="joined"&&e.v===2&&!t.has(e.id)).sort((e,n)=>n.at-e.at)},Me=()=>String(1e3+Math.floor(Math.random()*9e3));async function Le(){for(let t=0;t<40;t++){let e=Me();if(!(await E.doc("codes/"+e).get()).exists)return e}throw 0}function At(t){let e=t.slice().sort((c,d)=>c.at-d.at),n=new Set(e.filter(c=>c.t==="del").map(c=>c.ref)),o=e.find(c=>c.t==="meta"),r=e.filter(c=>c.t==="lock").pop(),s={};e.filter(c=>c.t==="claim").forEach(c=>{s[c.pid]=c.by});let i=c=>!n.has(c.id)&&!c.delAt,a=c=>(c.t==="exp"||c.t==="pay")&&c.delAt&&!n.has(c.id),m=Date.now();return{people:e.filter(c=>c.t==="person"&&i(c)),exps:e.filter(c=>c.t==="exp"&&i(c)),pays:e.filter(c=>c.t==="pay"&&i(c)),trash:e.filter(c=>a(c)&&m-c.delAt<=St),old:e.filter(c=>a(c)&&m-c.delAt>St),name:o&&o.name,vc:o&&o.vc,ac:o&&o.ac,locked:!!(r&&r.v),claims:s}}function Ht(t){let e={};return t.people.forEach(n=>{e[n.id]=0}),t.exps.forEach(n=>{n.payer in e&&(e[n.payer]+=n.amount,Object.entries(n.shares||{}).forEach(([o,r])=>{o in e&&(e[o]-=Number(r))}))}),(t.pays||[]).forEach(n=>{n.from in e&&(e[n.from]+=n.amount),n.to in e&&(e[n.to]-=n.amount)}),e}let st=t=>Math.abs(t)<.5?'<span class="settled">\u062A\u0633\u0648\u06CC\u0647\u200C\u0634\u062F\u0647 \u2713</span>':t>0?`<span class="pos">\u0628\u0633\u062A\u0627\u0646\u06A9\u0627\u0631 ${$(t)}</span>`:`<span class="neg">\u0628\u062F\u0647\u06A9\u0627\u0631 ${$(-t)}</span>`;function Te(){Object.values(D).forEach(t=>t.u()),D={}}function jt(){let t=_t(),e=new Set(t.map(n=>n.gid));Object.keys(D).forEach(n=>{e.has(n)||(D[n].u(),delete D[n])}),t.forEach(n=>{if(D[n.gid])return;let o={es:null,u:()=>{}};D[n.gid]=o,o.u=E.collection("gx_"+n.gid).onSnapshot(r=>{if(r.empty&&!r.metadata.fromCache){_.filter(s=>s.gid===n.gid).forEach(s=>E.doc(ot()+"/"+s._d).delete().catch(()=>{}));return}o.es=r.docs.map(s=>s.data()),B==="home"&&mt()},()=>{})})}function pt(){de(),xt(),Pe(),document.body.classList.remove("fp"),document.body.classList.remove("nw"),document.body.classList.remove("kp"),document.body.style.paddingBottom="",B="home",k=null,ut&&(ut(),ut=null);let t=l("app");t&&(t.innerHTML=`<div class="home-hd"><h1>\u{1F9FE} \u06AF\u0631\u0648\u0647\u200C\u0647\u0627\u06CC \u0645\u0646</h1><div class="hd-act"><button class="help-btn" id="hlp" aria-label="راهنما" title="راهنمای استفاده از اپ"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5"/><path d="M12 17.5h.01"/></svg><span>راهنما</span></button><button class="icon-btn" id="thm" aria-label="\u062A\u063A\u06CC\u06CC\u0631 \u062D\u0627\u0644\u062A \u0634\u0628 \u0648 \u0631\u0648\u0632" title="\u062A\u063A\u06CC\u06CC\u0631 \u062D\u0627\u0644\u062A \u0634\u0628 \u0648 \u0631\u0648\u0632">${Ut()?Ft:zt}</button></div></div><div id="gl"></div><div id="hb"><button id="hn">\u2795 \u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647 \u062C\u062F\u06CC\u062F</button><button id="hj">\u{1F511} \u0648\u0631\u0648\u062F \u0628\u0627 \u06A9\u062F \u062F\u0639\u0648\u062A</button></div>`,l("thm").onclick=Ee,l("hlp").onclick=openHelp,l("hn").onclick=()=>Xt("n"),l("hj").onclick=()=>Xt("j"),jt(),mt())}let it=!1,P=!1;function mt(){let t=l("gl");if(!t)return;let e=_t();t.innerHTML=e.length?e.map(n=>{let o=D[n.gid],r="\u2026";if(o&&o.es){let s=At(o.es);r=n.me&&s.people.some(i=>i.id===n.me)?st(Ht(s)[n.me]):"<span>\u0628\u0631\u0627\u06CC \u062F\u06CC\u062F\u0646 \u0628\u062F\u0647\u06CC/\u0637\u0644\u0628\u060C \u0646\u0627\u0645 \u062E\u0648\u062F \u0631\u0627 \u062F\u0631 \u06AF\u0631\u0648\u0647 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F</span>"}return`<div class="row" style="cursor:pointer" data-id="${x(n._d)}"><div style="min-width:0"><b>${x(n.name)}</b>${n.role==="admin"?'<span class="b pu">\u{1F451} \u0627\u062F\u0645\u06CC\u0646</span>':""}<div class="s">${r}</div></div><button class="dt" aria-label="\u06AF\u0632\u06CC\u0646\u0647\u200C\u0647\u0627"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>`}).join(""):'<div class="msg">\u0647\u0646\u0648\u0632 \u0639\u0636\u0648 \u06AF\u0631\u0648\u0647\u06CC \u0646\u06CC\u0633\u062A\u06CC\u062F.<br>\u0628\u0627 \u062F\u06A9\u0645\u0647\u200C\u0647\u0627\u06CC \u067E\u0627\u06CC\u06CC\u0646 \u0635\u0641\u062D\u0647 \u06AF\u0631\u0648\u0647 \u0628\u0633\u0627\u0632\u06CC\u062F \u06CC\u0627 \u0628\u0627 \u06A9\u062F \u062F\u0639\u0648\u062A \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F.</div>',t.querySelectorAll(".row").forEach(n=>{let o=e.find(c=>c._d===n.dataset.id);if(!o)return;let r=null,s=0,i=0,a=()=>{r&&clearTimeout(r),r=null};n.onclick=()=>{if(it){it=!1;return}te(o)},n.oncontextmenu=c=>c.preventDefault();let m=n.querySelector(".dt");m&&(m.onpointerdown=c=>c.stopPropagation(),m.onclick=c=>{c.stopPropagation(),it=!1,Zt(o)}),n.onpointerdown=c=>{it=!1,s=c.clientX,i=c.clientY,a(),r=setTimeout(()=>{r=null,it=!0;try{navigator.vibrate&&navigator.vibrate(15)}catch{}Zt(o)},500)},n.onpointermove=c=>{r&&(Math.abs(c.clientX-s)>10||Math.abs(c.clientY-i)>10)&&a()},n.onpointerup=n.onpointercancel=n.onpointerleave=a}),e.length&&t.insertAdjacentHTML("beforeend",'<div class="s" style="text-align:center;margin-top:8px">\u0628\u0631\u0627\u06CC \u06AF\u0632\u06CC\u0646\u0647\u200C\u0647\u0627\u06CC \u0628\u06CC\u0634\u062A\u0631 (\u062D\u0630\u0641 \u0648\u2026)\u060C \u0631\u0648\u06CC \u06AF\u0631\u0648\u0647 \u0646\u06AF\u0647 \u062F\u0627\u0631\u06CC\u062F</div>')}let Nm=()=>{try{return(localStorage.getItem("dong_name")||"").trim()}catch{return""}};let scnTessP=null,scnJob=0;
+    <script>(()=>{var be=!1;function ve(){if(be)return;be=!0;let Et=window.DONG_API||"https://higermattress.ir/dong-api/api.php",It=/^https?:\/\//.test(Et)&&!/YOUR/i.test(Et),q="";try{q=localStorage.getItem("dong_uid")||"",q||(q=[...crypto.getRandomValues(new Uint8Array(16))].map(t=>t.toString(16).padStart(2,"0")).join(""),localStorage.setItem("dong_uid",q))}catch{q=Math.random().toString(36).slice(2)+Date.now().toString(36)}let Bt=t=>{let e=t.lastIndexOf("/");return[t.slice(0,e),t.slice(e+1)]},tt=t=>({docs:t.map(e=>({id:e.id,data:()=>e.data,pending:!1})),empty:!t.length,metadata:{fromCache:!1}}),et=async(t,e=12e3)=>{let n=new AbortController,o=setTimeout(()=>n.abort(),e);try{let r=await fetch(Et,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(Object.assign({uid:q},t)),signal:n.signal}),s=await r.json();if(!r.ok||s.error)throw new Error(s.error||"http");return s}finally{clearTimeout(o)}};function xe(){let t=new Map,e=0,n=null,o=!1,r=!1;async function s(){if(o){r=!0;return}if(!(!t.size||document.hidden)){o=!0;try{let a=[...t.values()];((await et({op:"poll",subs:a.map(c=>({col:c.col,v:c.v}))})).changes||[]).forEach(c=>{let d=a[c.i];d&&t.has(d.id)&&(d.v=c.v,d.cb(tt(c.docs||[])))})}catch{}o=!1,r&&(r=!1,s())}}document.addEventListener("visibilitychange",()=>{document.hidden||s()});let i=async a=>{let m=await et(a);return setTimeout(s,30),m};return{isRemote:!0,wipeRemote:async a=>{await i({op:"wipe",gid:a})},collection:a=>({onSnapshot:m=>{let c={id:++e,col:a,v:null,cb:m};return t.set(c.id,c),n||(n=setInterval(s,3e3)),s(),()=>{t.delete(c.id)}},add:m=>i({op:"set",col:a,id:Date.now().toString(36)+Math.random().toString(36).slice(2,10),data:m}),get:async()=>tt((await et({op:"list",col:a})).docs||[])}),doc:a=>{let[m,c]=Bt(a);return{get:async()=>{let d=await et({op:"get",col:m,id:c});return{exists:!!d.exists,data:()=>d.data,id:c}},set:d=>i({op:"set",col:m,id:c,data:d}),update:d=>i({op:"update",col:m,id:c,data:d}),delete:()=>i({op:"delete",col:m,id:c})}}}}function we(t){let e="dong_local_store_v1",n={};try{n=JSON.parse(localStorage.getItem(e)||"{}")||{}}catch{n={}}let o=()=>{try{localStorage.setItem(e,JSON.stringify(n))}catch{}};try{if(!localStorage.getItem("dong_demo_seeded_v1")&&Object.keys(n).length===0){localStorage.setItem("dong_demo_seeded_v1","1");let m="demo_shomal",c="4829",d=Date.now(),v=nt(),M="p_amir",T="p_sara",u="p_reza",g="p_mina";n.codes={[c]:{gid:m}},n["gx_"+m]={meta1:{t:"meta",name:"\u0633\u0641\u0631 \u0634\u0645\u0627\u0644",vc:c,owner:t,at:d-864e5},[M]:{t:"person",id:M,name:"\u0627\u0645\u06CC\u0631",at:d-85e6},[T]:{t:"person",id:T,name:"\u0633\u0627\u0631\u0627",at:d-849e5},[u]:{t:"person",id:u,name:"\u0631\u0636\u0627",at:d-848e5},[g]:{t:"person",id:g,name:"\u0645\u06CC\u0646\u0627",at:d-847e5},["claim_"+M]:{t:"claim",pid:M,by:t,at:d-84e6},exp1:{t:"exp",id:"exp1",title:"\u0627\u062C\u0627\u0631\u0647 \u0648\u06CC\u0644\u0627",amount:24e5,payer:M,shares:{[M]:6e5,[T]:6e5,[u]:6e5,[g]:6e5},date:v,custom:!1,by:M,at:d-72e5},exp2:{t:"exp",id:"exp2",title:"\u0634\u0627\u0645 \u0631\u0633\u062A\u0648\u0631\u0627\u0646",amount:98e4,payer:T,shares:{[M]:28e4,[T]:22e4,[u]:26e4,[g]:22e4},date:v,custom:!0,by:T,at:d-36e5}},n["data/users/"+t]={j_demo:{t:"joined",v:2,id:"j_demo",gid:m,role:"admin",name:"\u0633\u0641\u0631 \u0634\u0645\u0627\u0644",me:M,at:d-86e6}},o()}}catch{}let r=new Map,s=0,i=m=>{let c=n[m]||{};return Object.keys(c).map(d=>({id:d,data:JSON.parse(JSON.stringify(c[d]))}))},a=m=>{let c=tt(i(m));r.forEach(d=>{d.col===m&&queueMicrotask(()=>d.cb(c))})};return window.addEventListener("storage",m=>{if(m.key===e)try{n=JSON.parse(m.newValue||"{}")||{};let c=new Set;r.forEach(d=>c.add(d.col)),c.forEach(d=>a(d))}catch{}}),{isRemote:!1,collection:m=>({onSnapshot:c=>{let d=++s;return r.set(d,{col:m,cb:c}),queueMicrotask(()=>c(tt(i(m)))),()=>{r.delete(d)}},add:async c=>{let d=Date.now().toString(36)+Math.random().toString(36).slice(2,10);return n[m]||(n[m]={}),n[m][d]=JSON.parse(JSON.stringify(c)),o(),a(m),{id:d}},get:async()=>tt(i(m))}),doc:m=>{let[c,d]=Bt(m);return{get:async()=>{let v=!!(n[c]&&d in n[c]);return{exists:v,data:()=>v?JSON.parse(JSON.stringify(n[c][d])):void 0,id:d}},set:async v=>{n[c]||(n[c]={}),n[c][d]=JSON.parse(JSON.stringify(v)),o(),a(c)},update:async v=>{n[c]||(n[c]={}),n[c][d]=Object.assign({},n[c][d]||{},JSON.parse(JSON.stringify(v))),o(),a(c)},delete:async()=>{n[c]&&d in n[c]&&(delete n[c][d],Object.keys(n[c]).length||delete n[c],o(),a(c))}}}}}"serviceWorker"in navigator&&location.protocol.startsWith("http")&&navigator.serviceWorker.register("./sw.js").catch(()=>{});let l=t=>document.getElementById(t),x=t=>String(t??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e]||e),dt=t=>String(t??"").replace(/[۰-۹]/g,e=>String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(e))).replace(/[٠-٩]/g,e=>String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(e))),j=t=>String(t??"").replace(/\d/g,e=>"\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9"[+e]),R=t=>Math.round(t).toLocaleString("fa-IR"),N=t=>Number(dt(t).replace(/[^0-9]/g,""))||0,I=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36),Jt=t=>String(t).padStart(2,"0");function nt(){let t={};return new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date).forEach(e=>{t[e.type]=e.value}),t.year+"/"+t.month+"/"+t.day}function ke(t){let e=dt(t).trim().replace(/[-.]/g,"/").match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);if(!e)return null;let n=+e[2],o=+e[3];return n<1||n>12||o<1||o>31?null:e[1]+"/"+Jt(n)+"/"+Jt(o)}let $=t=>R(t)+" \u062A\u0648\u0645\u0627\u0646",St=6048e5;function Wt(t){let e={};return new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(t)).forEach(n=>{e[n.type]=n.value}),j(e.year+"/"+e.month+"/"+e.day+" - "+e.hour+":"+e.minute)}let Gt='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',Ft='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',zt='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';function Ut(){let t=document.documentElement.getAttribute("data-theme");return t==="dark"?!0:t==="light"?!1:window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}function Ee(){let t=Ut()?"light":"dark";document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem("dong_theme",t)}catch{}let e=l("thm");e&&(e.innerHTML=t==="dark"?Ft:zt)}function Se(t){let e=dt(t).replace(/[٬,،\s]/g,"").replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-");if(!e||!/^[0-9+\-*/().%]+$/.test(e))return NaN;let n=0,o=!1,r=()=>{o=!1;let a;if(e[n]==="-")return n++,-r();if(e[n]==="("){if(n++,a=i(),e[n]!==")")throw 0;n++}else{let m=n;for(;/[0-9.]/.test(e[n]||"");)n++;if(m===n)throw 0;a=parseFloat(e.slice(m,n))}return e[n]==="%"?(n++,a/=100,o=!0):o=!1,a},s=()=>{let a=r(),m=o;for(;e[n]==="*"||e[n]==="/";){let c=e[n++],d=r();a=c==="*"?a*d:a/d,m=!1}return o=m,a},i=()=>{let a=s();for(;e[n]==="+"||e[n]==="-";){let m=e[n++],c=s();o&&(c=a*c),a=m==="+"?a+c:a-c,o=!1}return a};try{let a=i();return n===e.length&&isFinite(a)?Math.round(a):NaN}catch{return NaN}}let E,W=q,_=[],k=null,ut=null,B="home",D={},U=!1,G=!1,K=!1,O=0,f={payer:"",sel:{},mode:"equal",cust:{},ex:{},car:{},edit:null,cl:0,auto:null,open:null},ot=()=>"data/users/"+W,Mt=()=>E.collection(ot()),Kt="dong_ob",A=[];try{A=JSON.parse(localStorage.getItem(Kt)||"[]")}catch{A=[]}let Lt=()=>{try{localStorage.setItem(Kt,JSON.stringify(A))}catch{}},Qt=(t,e)=>Promise.race([t,new Promise((n,o)=>setTimeout(()=>o("timeout"),e))]),Vt=t=>t==="timeout"||t&&t.code==="unavailable";function Tt(){let t=l("obn");if(!t)return;let e=(k&&k.entries?k.entries.filter(n=>n._pending).length:0)+A.length;t.style.display=e?"":"none",t.textContent=e?"\u23F3 "+R(e)+" \u0645\u0648\u0631\u062F \u0627\u0631\u0633\u0627\u0644 \u0646\u0634\u062F\u0647\u061B \u0628\u0627 \u0628\u0631\u0642\u0631\u0627\u0631\u06CC \u0627\u06CC\u0646\u062A\u0631\u0646\u062A \u062E\u0648\u062F\u06A9\u0627\u0631 \u0627\u0631\u0633\u0627\u0644 \u0645\u06CC\u200C\u0634\u0648\u062F.":""}let $t=!1;async function Ct(){if(!($t||!A.length||!E)){for($t=!0;A.length;)try{await Qt(E.doc(A[0].path).set(A[0].data),1e4),A.shift(),Lt()}catch(t){if(Vt(t))break;A.shift(),Lt()}$t=!1,Tt(),B==="group"&&k&&J()}}window.addEventListener("online",Ct),setInterval(Ct,15e3),document.addEventListener("focusin",t=>{let e=t.target;f.focus&&e&&!e.closest("#shr")&&!e.closest("#kp")&&F()});function Yt(t,e,n,o,r,s){t.onclick=()=>{let i=a=>typeof a=="function"?a():a;Rt(i(n)||"\u0645\u0637\u0645\u0626\u0646\u06CC\u061F",i(o)||"",r||"\u0622\u0631\u0647",e,s)}}let _t=()=>{let t=new Set(_.filter(e=>e.t==="del").map(e=>e.ref));return _.filter(e=>e.t==="joined"&&e.v===2&&!t.has(e.id)).sort((e,n)=>n.at-e.at)},Me=()=>String(1e3+Math.floor(Math.random()*9e3));async function Le(){for(let t=0;t<40;t++){let e=Me();if(!(await E.doc("codes/"+e).get()).exists)return e}throw 0}function At(t){let e=t.slice().sort((c,d)=>c.at-d.at),n=new Set(e.filter(c=>c.t==="del").map(c=>c.ref)),o=e.find(c=>c.t==="meta"),r=e.filter(c=>c.t==="lock").pop(),s={};e.filter(c=>c.t==="claim").forEach(c=>{s[c.pid]=c.by});let i=c=>!n.has(c.id)&&!c.delAt,a=c=>(c.t==="exp"||c.t==="pay")&&c.delAt&&!n.has(c.id),m=Date.now();return{people:e.filter(c=>c.t==="person"&&i(c)),exps:e.filter(c=>c.t==="exp"&&i(c)),pays:e.filter(c=>c.t==="pay"&&i(c)),trash:e.filter(c=>a(c)&&m-c.delAt<=St),old:e.filter(c=>a(c)&&m-c.delAt>St),name:o&&o.name,vc:o&&o.vc,ac:o&&o.ac,locked:!!(r&&r.v),claims:s}}function Ht(t){let e={};return t.people.forEach(n=>{e[n.id]=0}),t.exps.forEach(n=>{n.payer in e&&(e[n.payer]+=n.amount,Object.entries(n.shares||{}).forEach(([o,r])=>{o in e&&(e[o]-=Number(r))}))}),(t.pays||[]).forEach(n=>{n.from in e&&(e[n.from]+=n.amount),n.to in e&&(e[n.to]-=n.amount)}),e}let st=t=>Math.abs(t)<.5?'<span class="settled">\u062A\u0633\u0648\u06CC\u0647\u200C\u0634\u062F\u0647 \u2713</span>':t>0?`<span class="pos">\u0628\u0633\u062A\u0627\u0646\u06A9\u0627\u0631 ${$(t)}</span>`:`<span class="neg">\u0628\u062F\u0647\u06A9\u0627\u0631 ${$(-t)}</span>`;function Te(){Object.values(D).forEach(t=>t.u()),D={}}function jt(){let t=_t(),e=new Set(t.map(n=>n.gid));Object.keys(D).forEach(n=>{e.has(n)||(D[n].u(),delete D[n])}),t.forEach(n=>{if(D[n.gid])return;let o={es:null,u:()=>{}};D[n.gid]=o,o.u=E.collection("gx_"+n.gid).onSnapshot(r=>{if(r.empty&&!r.metadata.fromCache){_.filter(s=>s.gid===n.gid).forEach(s=>E.doc(ot()+"/"+s._d).delete().catch(()=>{}));return}o.es=r.docs.map(s=>s.data()),B==="home"&&mt()},()=>{})})}function pt(){de(),xt(),Pe(),document.body.classList.remove("fp"),document.body.classList.remove("nw"),document.body.classList.remove("kp"),document.body.style.paddingBottom="",B="home",k=null,ut&&(ut(),ut=null);let t=l("app");t&&(t.innerHTML=`<div class="home-hd"><h1>\u{1F9FE} \u06AF\u0631\u0648\u0647\u200C\u0647\u0627\u06CC \u0645\u0646</h1><div class="hd-act"><button class="help-btn" id="hlp" aria-label="راهنما" title="راهنمای استفاده از اپ"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5"/><path d="M12 17.5h.01"/></svg><span>راهنما</span></button><button class="icon-btn" id="thm" aria-label="\u062A\u063A\u06CC\u06CC\u0631 \u062D\u0627\u0644\u062A \u0634\u0628 \u0648 \u0631\u0648\u0632" title="\u062A\u063A\u06CC\u06CC\u0631 \u062D\u0627\u0644\u062A \u0634\u0628 \u0648 \u0631\u0648\u0632">${Ut()?Ft:zt}</button></div></div><div id="gl"></div><div id="hb"><button id="hn">\u2795 \u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647 \u062C\u062F\u06CC\u062F</button><button id="hj">\u{1F511} \u0648\u0631\u0648\u062F \u0628\u0627 \u06A9\u062F \u062F\u0639\u0648\u062A</button></div>`,l("thm").onclick=Ee,l("hlp").onclick=openHelp,l("hn").onclick=()=>Xt("n"),l("hj").onclick=()=>Xt("j"),jt(),mt())}let it=!1,P=!1;function mt(){let t=l("gl");if(!t)return;let e=_t();t.innerHTML=e.length?e.map(n=>{let o=D[n.gid],r="\u2026";if(o&&o.es){let s=At(o.es);r=n.me&&s.people.some(i=>i.id===n.me)?st(Ht(s)[n.me]):"<span>\u0628\u0631\u0627\u06CC \u062F\u06CC\u062F\u0646 \u0628\u062F\u0647\u06CC/\u0637\u0644\u0628\u060C \u0646\u0627\u0645 \u062E\u0648\u062F \u0631\u0627 \u062F\u0631 \u06AF\u0631\u0648\u0647 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F</span>"}return`<div class="row" style="cursor:pointer" data-id="${x(n._d)}"><div style="min-width:0"><b>${x(n.name)}</b>${n.role==="admin"?'<span class="b pu">\u{1F451} \u0627\u062F\u0645\u06CC\u0646</span>':""}<div class="s">${r}</div></div><button class="dt" aria-label="\u06AF\u0632\u06CC\u0646\u0647\u200C\u0647\u0627"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>`}).join(""):'<div class="msg">\u0647\u0646\u0648\u0632 \u0639\u0636\u0648 \u06AF\u0631\u0648\u0647\u06CC \u0646\u06CC\u0633\u062A\u06CC\u062F.<br>\u0628\u0627 \u062F\u06A9\u0645\u0647\u200C\u0647\u0627\u06CC \u067E\u0627\u06CC\u06CC\u0646 \u0635\u0641\u062D\u0647 \u06AF\u0631\u0648\u0647 \u0628\u0633\u0627\u0632\u06CC\u062F \u06CC\u0627 \u0628\u0627 \u06A9\u062F \u062F\u0639\u0648\u062A \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F.</div>',t.querySelectorAll(".row").forEach(n=>{let o=e.find(c=>c._d===n.dataset.id);if(!o)return;let r=null,s=0,i=0,a=()=>{r&&clearTimeout(r),r=null};n.onclick=()=>{if(it){it=!1;return}te(o)},n.oncontextmenu=c=>c.preventDefault();let m=n.querySelector(".dt");m&&(m.onpointerdown=c=>c.stopPropagation(),m.onclick=c=>{c.stopPropagation(),it=!1,Zt(o)}),n.onpointerdown=c=>{it=!1,s=c.clientX,i=c.clientY,a(),r=setTimeout(()=>{r=null,it=!0;try{navigator.vibrate&&navigator.vibrate(15)}catch{}Zt(o)},500)},n.onpointermove=c=>{r&&(Math.abs(c.clientX-s)>10||Math.abs(c.clientY-i)>10)&&a()},n.onpointerup=n.onpointercancel=n.onpointerleave=a}),e.length&&t.insertAdjacentHTML("beforeend",'<div class="s" style="text-align:center;margin-top:8px">\u0628\u0631\u0627\u06CC \u06AF\u0632\u06CC\u0646\u0647\u200C\u0647\u0627\u06CC \u0628\u06CC\u0634\u062A\u0631 (\u062D\u0630\u0641 \u0648\u2026)\u060C \u0631\u0648\u06CC \u06AF\u0631\u0648\u0647 \u0646\u06AF\u0647 \u062F\u0627\u0631\u06CC\u062F</div>')}let Nm=()=>{try{return(localStorage.getItem("dong_name")||"").trim()}catch{return""}};let scnTessP=null,scnJob=0,scnLang="fas";
+const SCN_SAMPLES=[
+{id:"rest",label:"فاکتور رستوران",text:`رستوران سنتی شمشک
+شعبه: ولنجک - تلفن: ۰۲۱۸۸۷۷۶۶۵۵
+شماره فاکتور: ۱۴۰۳۲
+تاریخ: ۱۴۰۴/۰۹/۱۲  ساعت: ۲۱:۴۵
+میز: ۷   صندوق: ۳
+ردیف  شرح کالا  تعداد  فی  مبلغ
+۱  کباب کوبیده  ۴  ۳۲۰,۰۰۰  ۱,۲۸۰,۰۰۰
+۲  جوجه کباب زعفرانی  ۲  ۴۱۰,۰۰۰  ۸۲۰,۰۰۰
+۳  سرویس چای و باقلوا  ۱  ۱۸۰,۰۰۰  ۱۸۰,۰۰۰
+۴  نوشابه قوطی  ۴  ۴۵,۰۰۰  ۱۸۰,۰۰۰
+جمع اقلام: ۲,۴۶۰,۰۰۰
+مالیات بر ارزش افزوده ۹٪: ۲۲۱,۴۰۰
+حق سرویس ۱۰٪: ۲۴۶,۰۰۰
+تخفیف: ۲۷,۴۰۰
+مبلغ قابل پرداخت: ۲,۹۰۰,۰۰۰ تومان
+پرداخت با کارت: ۲,۹۰۰,۰۰۰`},
+{id:"pos",label:"رسید کارتخوان",text:`شاپرک - به پرداخت ملت
+رسید مشتری
+پذیرنده: سوپرمارکت امیر
+شماره پذیرنده: ۴۵۶۷۸۹۱۲
+پایانه: ۹۸۷۶۵۴۳۲
+تاریخ: ۱۴۰۴/۰۹/۱۲   ساعت: ۱۹:۲۲:۱۰
+شماره پیگیری: ۴۴۵۵۶۶
+مبلغ:
+۴۸,۵۰۰,۰۰۰ ریال
+کارت: ۶۰۳۷-۹۹**-****-۱۲۳۴
+وضعیت: تراکنش موفق`},
+{id:"snapp",label:"سفارش آنلاین",text:`فست فود باروژ
+تاریخ: ۱۴۰۵/۰۲/۱۰
+پیتزا پپرونی آمریکایی
+۲ × ۳۸۰,۰۰۰
+سیب زمینی سرخ کرده
+۱۴۵,۰۰۰ تومان
+نوشابه خانواده
+۶۵,۰۰۰ تومان
+جمع سفارش
+۹۷۰,۰۰۰ تومان
+هزینه بسته‌بندی
+۳۵,۰۰۰ تومان
+هزینه ارسال
+۴۵,۰۰۰ تومان
+تخفیف
+۵۰,۰۰۰ تومان
+مبلغ قابل پرداخت
+۱,۰۰۰,۰۰۰ تومان`}
+];
 function syncScnInfo(){
   let el=l("scnInfo");
   if(!el)return;
@@ -155,50 +202,86 @@ function scnCalcShares(draft,people){
   let allEq=vals.length>0&&(Math.max(...vals)-Math.min(...vals)<=1);
   return{total:tot,itemsSum,extras,shares,custom:!allEq,targets:activeIds};
 }
+/* ---------- text normalisation (OCR-noise tolerant) ---------- */
+const SCN_CONF={"O":"0","o":"0","D":"0","Q":"0","l":"1","I":"1","|":"1","!":"1","i":"1","Z":"2","z":"2","S":"5","s":"5","G":"6","q":"9","g":"9","T":"7","B":"8","b":"6"};
+function scnFixToken(tok){
+  // Repair OCR letter/digit confusion, but only inside mostly-numeric tokens.
+  let core=tok.replace(/[,.\/\s٪%×xX*\-]/g,"");
+  if(core.length<3)return tok;
+  if(/[\u0600-\u06FF]/.test(tok))return tok;
+  let real=(core.match(/[0-9۰-۹٠-٩]/g)||[]).length;
+  let confusable=0;
+  for(const ch of core){if(/[0-9۰-۹٠-٩]/.test(ch))continue;if(SCN_CONF[ch]!==undefined)confusable++;else return tok}
+  if(real<1||confusable<1||core.length<4)return tok;
+  if(real+confusable<core.length*0.8)return tok;
+  return tok.replace(/[OlIDQZzSsGqgTBb|!i]/g,ch=>SCN_CONF[ch]||ch);
+}
 function scnNormText(s){
-  return dt(String(s||""))
+  let t=dt(String(s||""))
     .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,"")
-    .replace(/[يى]/g,"ی")
-    .replace(/ك/g,"ک")
+    .replace(/[يى]/g,"ی").replace(/ك/g,"ک")
     .replace(/\u200c/g," ")
-    .replace(/\u066b/g,".")
-    .replace(/[٬،]/g,",")
+    .replace(/[٬،]/g,",").replace(/\u066b/g,".")
+    .replace(/[٪]/g,"%").replace(/[×]/g,"*").replace(/[÷]/g,"/")
     .replace(/[«»"'`]/g,"")
     .replace(/\r\n?/g,"\n");
+  // 1) repair OCR letter/digit confusion per token FIRST (needs the token intact)
+  t=t.split("\n").map(ln=>ln.split(/\s+/).map(scnFixToken).join(" ")).join("\n");
+  // 2) then separate glued letter/digit boundaries (very common on narrow thermal receipts)
+  t=t.replace(/([\u0600-\u06FFA-Za-z])([0-9])/g,"$1 $2").replace(/([0-9])([\u0600-\u06FFA-Za-z])/g,"$1 $2");
+  return t.split("\n").map(ln=>ln.replace(/\s{2,}/g," ").trim()).join("\n");
 }
 function scnParseNum(tok){
   let s=tok.replace(/,/g,",");
   if(!/[.,]/.test(s))return Number(s)||0;
-  let parts=s.split(/[.,]/);
-  let tail=parts.slice(1);
-  if(tail.every(p=>p.length===3)&&parts[0].length>=1&&parts[0].length<=3){
-    return Number(parts.join(""))||0;
-  }
+  let parts=s.split(/[.,]/),tail=parts.slice(1);
+  if(tail.every(p=>p.length===3)&&parts[0].length>=1&&parts[0].length<=3)return Number(parts.join(""))||0;
   return Number(parts.slice(0,-1).join("")+"."+parts[parts.length-1])||0;
 }
+/* Split a separator-less digit run like 2190000380000 into qty=2, unit=190000, total=380000 */
+function scnSplitGlued(digits){
+  let D=String(digits).replace(/\D/g,"");
+  if(D.length<7||D.length>16)return null;
+  for(let q=1;q<=Math.min(3,D.length-4);q++){
+    let qty=Number(D.slice(0,q));
+    if(!(qty>=1&&qty<=999))continue;
+    let rem=D.slice(q);
+    for(let u=3;u<=rem.length-3;u++){
+      let unit=Number(rem.slice(0,u)),tot=Number(rem.slice(u));
+      if(!(unit>=1000)||!(tot>=1000))continue;
+      if(qty*unit===tot)return{qty,unitPrice:unit,lineTotal:tot};
+    }
+  }
+  if(D.length%2===0){
+    let half=D.length/2,a=Number(D.slice(0,half)),b=Number(D.slice(half));
+    if(a===b&&a>=1000)return{qty:1,unitPrice:a,lineTotal:b};
+  }
+  for(let u=3;u<=D.length-3;u++){
+    let unit=Number(D.slice(0,u)),tot=Number(D.slice(u));
+    if(unit>=1000&&tot>=1000&&unit===tot)return{qty:1,unitPrice:unit,lineTotal:tot};
+  }
+  return null;
+}
 function scnNumTokens(line){
-  let out=[],re=/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g,m;
+  let out=[],re=/\d{1,3}(?:,\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g,m;
   while((m=re.exec(line))!==null){
     let raw=m[0],start=m.index,end=start+raw.length;
     let digitsOnly=raw.replace(/\D/g,"");
     let before=line[start-1]||"",after=line[end]||"";
     if(before===":"||after===":")continue;
-    if(before==="/"||after==="/")continue;
-    if(/^\s*(?:%|٪|درصد)/.test(line.slice(end)))continue;
-    if(digitsOnly.length>=11&&!/[.,]/.test(raw))continue;
-    if(/^09\d{9}$/.test(digitsOnly))continue;
+    if(/^\s*(?:%|درصد)/.test(line.slice(end)))continue;
     if(/^\d{4}$/.test(raw)&&(+raw>=1380&&+raw<=1460||+raw>=2010&&+raw<=2045)&&/[-/.]/.test(after))continue;
     let val=scnParseNum(raw);
-    if(Number.isFinite(val)&&val>0)out.push({raw,val,start,end});
+    if(!Number.isFinite(val)||val<=0)continue;
+    let glued=digitsOnly.length>=7&&!/[.,]/.test(raw);
+    if(/^0?9\d{9}$/.test(digitsOnly))continue;
+    out.push({raw,val,start,end,glued,digits:digitsOnly});
   }
   return out;
 }
 function scnHasPhrase(line,phrases){
-  let low=" "+line.toLowerCase().replace(/[:：؛;,()[\]{}|/\\\-–—_*+=]+/g," ")+" ";
-  for(let p of phrases){
-    let pl=p.toLowerCase();
-    if(low.includes(" "+pl+" "))return p;
-  }
+  let low=" "+line.toLowerCase().replace(/[:：؛;,()[\]{}|/\\*+=]+/g," ")+" ";
+  for(let p of phrases){if(low.includes(" "+p.toLowerCase()+" "))return p}
   return null;
 }
 function scnGregToJalali(gy,gm,gd){
@@ -211,7 +294,7 @@ function scnGregToJalali(gy,gm,gd){
   }catch{return null}
 }
 function scnExtractDate(lines){
-  let tryLine=(ln,allow2)=>{
+  let tryLine=ln=>{
     let m=/(\d{2,4})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,4})/.exec(ln);
     if(!m)return null;
     let a=+m[1],b=+m[2],c=+m[3];
@@ -223,32 +306,20 @@ function scnExtractDate(lines){
       if(c>=1350&&c<=1460&&b>=1&&b<=12&&a>=1&&a<=31)return ke(c+"/"+b+"/"+a);
       if(c>=2000&&c<=2050&&b>=1&&b<=12&&a>=1&&a<=31)return scnGregToJalali(c,b,a);
     }
-    if(allow2&&m[1].length===2&&m[3].length<=2&&a>=0&&a<=30&&b>=1&&b<=12&&c>=1&&c<=31){
-      return ke((1400+a)+"/"+b+"/"+c);
-    }
     return null;
   };
-  for(let ln of lines){
-    if(scnHasPhrase(ln,["تاریخ","date","زمان"])){
-      let d=tryLine(ln,!0);
-      if(d)return d;
-    }
-  }
-  for(let ln of lines){
-    let d=tryLine(ln,!1);
-    if(d)return d;
-  }
+  for(let ln of lines){if(scnHasPhrase(ln,["تاریخ","date","زمان"])){let d=tryLine(ln);if(d)return d}}
+  for(let ln of lines){let d=tryLine(ln);if(d)return d}
   return null;
 }
 function scnCleanName(s,stripUnits){
   let out=String(s||"")
-    .replace(/(?:^|[\s().,\-–—])(?:تومان|تومن|ریال|irr|irt)(?=$|[\s().,\-–—])/gi," ");
-  if(stripUnits){
-    out=out.replace(/(?:\s+(?:عدد|پرس|کیلوگرم|کیلو|لیتر|دانه))+\s*$/gi,"");
-  }
+    .replace(/(?:^|[\s().,\-–—])(?:تومان|تومن|ریال|irr|irt)(?=$|[\s().,\-–—])/gi," ")
+    .replace(/\b\d{8,}\b/g," ");           // EAN / barcode runs
+  if(stripUnits)out=out.replace(/(?:\s+(?:عدد|پرس|کیلوگرم|کیلو|لیتر|دانه))+\s*$/gi,"");
   return out
-    .replace(/[|•*=_~^<>×]+/g," ")
-    .replace(/\s+[xX]\s*$/," ")
+    .replace(/[|•*=_~^<>]+/g," ")
+    .replace(/\s*\*\s*$/,"")
     .replace(/^[|•*=_~^<>:؛;,.\-–—\s]+/,"")
     .replace(/[:؛;,.\-–—\s]+$/,"")
     .replace(/\(\s*\)/g," ")
@@ -257,69 +328,78 @@ function scnCleanName(s,stripUnits){
 }
 function parseReceiptText(rawText){
   let text=scnNormText(rawText);
-  let rawLines=text.split("\n").map(s=>s.replace(/\s{2,}/g," ").trim()).filter(Boolean);
-  let FINAL_K=["قابل پرداخت","مبلغ قابل پرداخت","مبلغ نهایی","پرداخت نهایی","مبلغ پرداختی","پرداختی","جمع نهایی","مبلغ خرید","grand total","amount due","net total"];
-  let TOTAL_K=["جمع کل","مبلغ کل","جمع مبلغ","مجموع کل","مجموع","total"];
-  let SUB_K=["جمع اقلام","مجموع اقلام","مبلغ اقلام","جمع کالا","جمع کل اقلام","جمع جزء","جمع سفارش","subtotal"];
-  let TAX_K=["مالیات بر ارزش افزوده","ارزش افزوده","مالیات","عوارض","vat","tax"];
-  let SVC_K=["حق سرویس","هزینه سرویس","هزینه خدمات","بسته بندی","هزینه بسته بندی","هزینه ارسال","هزینه پیک","کرایه پیک","service charge","delivery fee","delivery","packaging"];
-  let DISC_K=["تخفیف","تخفیفات","تخفیف کالا","کد تخفیف","سود شما","کسر","discount"];
-  let MERCH_K=["پذیرنده","فروشنده","نام فروشگاه","فروشگاه","رستوران","کافه","فست فود","پیتزا","کبابی","چلوکبابی","طباخی","آشپزخانه","تهیه غذا","هایپر","هایپرمارکت","سوپرمارکت","سوپر","نانوایی","شیرینی","قنادی","آجیل","قصابی","میوه فروشی","داروخانه","کافی شاپ"];
-  let SKIP_K=["تلفن","همراه","موبایل","فکس","تماس","شماره تماس","کد پستی","شناسه ملی","شناسه","کد اقتصادی","شبا","شماره کارت","کارت","کارتخوان","بانک","شاپرک","پایانه","ترمینال","شماره پذیرنده","کد پذیرنده","حساب","شعبه","کد شعبه","ساعت","میز","صندوق","صندوقدار","اپراتور","گارسون","نوبت","شماره سفارش","کد سفارش","خریدار","مشتری","رسید مشتری","رسید پذیرنده","آدرس","خیابان","بلوار","میدان","کوچه","پلاک","وب سایت","اینستاگرام","تلگرام","www","http","تشکر","ممنون","سپاس","موفق","تایید شده","مانده","موجودی","اعتبار","تاریخ","شماره فاکتور","فاکتور شماره","شماره صورتحساب","شماره رسید","رسید شماره","پیگیری","شماره پیگیری","کد پیگیری","رهگیری","کد رهگیری","مرجع","شماره مرجع","تراکنش","شماره تراکنش","ردیف","شرح کالا","نام کالا","قیمت واحد","مبلغ واحد","فی","تعداد","پرداخت با کارت","پرداخت نقدی","نقدی","پوز","pos","invoice","receipt","cashier","phone","tel","order no","terminal","merchant id","trace","ref","rrn","card","approved","thank you","date","time"];
-  let HAS_WORD=/[\u0600-\u06FF]{2,}|[A-Za-z]{2,}/;
+  let rawLines=text.split("\n").map(s=>s.trim()).filter(Boolean);
+  const FINAL_K=["قابل پرداخت","مبلغ قابل پرداخت","مبلغ نهایی","پرداخت نهایی","مبلغ پرداختی","پرداختی","جمع نهایی","مبلغ خرید","مبلغ","grand total","amount due","net total","total due"];
+  const TOTAL_K=["جمع کل","مبلغ کل","جمع مبلغ","مجموع کل","جمع سفارش","جمع فاکتور","جمع","مجموع","total"];
+  const SUB_K=["جمع اقلام","مجموع اقلام","مبلغ اقلام","جمع کالا","جمع کل اقلام","جمع جزء","subtotal"];
+  const TAX_K=["مالیات بر ارزش افزوده","ارزش افزوده","مالیات","عوارض","vat","tax"];
+  const SVC_K=["حق سرویس","هزینه سرویس","هزینه خدمات","بسته بندی","هزینه بسته بندی","هزینه ارسال","هزینه پیک","کرایه پیک","سرویس","خدمات","پیک","ارسال","service charge","delivery","packaging"];
+  const DISC_K=["تخفیف","تخفیفات","کد تخفیف","سود شما","کسر","discount"];
+  const MERCH_K=["پذیرنده","فروشنده","نام فروشگاه","فروشگاه","رستوران","کافه","کافی شاپ","فست فود","پیتزا","کبابی","چلوکبابی","طباخی","آشپزخانه","تهیه غذا","هایپر","هایپرمارکت","سوپرمارکت","سوپر","نانوایی","شیرینی","قنادی","آجیل","قصابی","میوه فروشی","داروخانه","مرغ","پروتئین"];
+  const SKIP_K=["تلفن","همراه","موبایل","فکس","تماس","کد پستی","شناسه ملی","کد اقتصادی","شبا","شماره کارت","کارت","کارتخوان","بانک","شاپرک","پایانه","ترمینال","شماره پذیرنده","کد پذیرنده","حساب","شعبه","کد شعبه","ساعت","میز","صندوق","صندوقدار","اپراتور","گارسون","نوبت","شماره سفارش","کد سفارش","خریدار","مشتری","رسید مشتری","رسید پذیرنده","آدرس","خیابان","بلوار","میدان","کوچه","پلاک","وب سایت","اینستاگرام","تلگرام","www","http","تشکر","ممنون","سپاس","موفق","تایید شده","مانده","موجودی","اعتبار","شماره فاکتور","فاکتور شماره","شماره صورتحساب","شماره رسید","رسید شماره","پیگیری","شماره پیگیری","کد پیگیری","رهگیری","کد رهگیری","مرجع","شماره مرجع","تراکنش","شماره تراکنش","ردیف","شرح کالا","نام کالا","قیمت واحد","مبلغ واحد","فی","تعداد","پرداخت با کارت","پرداخت نقدی","نقدی","پوز","pos","invoice","receipt","cashier","phone","tel","order no","terminal","merchant id","trace","ref","rrn","approved","thank you","date","time","وضعیت","شماره"];
+  const HAS_WORD=/[\u0600-\u06FF]{2,}|[A-Za-z]{2,}/;
+  const ALL_ROLE_K=[...SUB_K,...DISC_K,...TAX_K,...SVC_K,...FINAL_K,...TOTAL_K];
+  const ROLE_HEAD="^\\s*(?:\\d+(?:[.,]\\d+)?\\s*%\\s*)?(?:"+ALL_ROLE_K.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")(?=$|[\\s:：%])";
+  const ROLE_HEAD_RE=new RegExp(ROLE_HEAD,"i");
+
+  let triplePattern=ln=>{
+    let t=scnNumTokens(ln).filter(z=>!z.glued);
+    if(t.length<3)return!1;
+    let[a,b,c]=t.slice(-3);
+    return a.val>=1&&a.val<=500&&b.val>=100&&Math.abs(a.val*b.val-c.val)<=Math.max(2,c.val*0.02);
+  };
   let roleOf=ln=>{
-    if(scnHasPhrase(ln,SUB_K))return"sub";
-    if(scnHasPhrase(ln,DISC_K))return"disc";
-    if(scnHasPhrase(ln,TAX_K))return"tax";
-    if(scnHasPhrase(ln,SVC_K))return"svc";
-    if(scnHasPhrase(ln,FINAL_K))return"final";
-    if(scnHasPhrase(ln,TOTAL_K))return"total";
-    if(/^\s*(?:سرویس|پیک|ارسال|خدمات)(?:\s*\d+\s*[%٪])?\s*[:：]?\s*\d/.test(ln))return"svc";
-    if(/^\s*مبلغ\s*[:：]?\s*\d/.test(ln)||/^\s*مبلغ\s*[:：]?\s*$/.test(ln))return"final";
-    if(/^\s*جمع\s*[:：]?\s*\d/.test(ln))return"total";
+    let s2=ln.replace(/^\s*\d+(?:[.,]\d+)?\s*%\s*/,"");
+    let amounts=scnNumTokens(ln).filter(t=>t.val>=100);
+    let head=ROLE_HEAD_RE.test(s2);
+    let kw=scnHasPhrase(s2,SUB_K)?"sub":scnHasPhrase(s2,DISC_K)?"disc":scnHasPhrase(s2,TAX_K)?"tax":scnHasPhrase(s2,SVC_K)?"svc":scnHasPhrase(s2,FINAL_K)?"final":scnHasPhrase(s2,TOTAL_K)?"total":null;
+    if(!kw)return null;
+    if(head&&amounts.length<=2&&!triplePattern(ln))return kw;
+    if(!head&&amounts.length<=1&&!triplePattern(ln))return kw;
     return null;
   };
-  let isAmountOnlyLine=ln=>{
-    let stripped=ln.replace(/(?:تومان|تومن|ریال|irr|irt|عدد|پرس|کیلو|گرم|لیتر)/gi," ").replace(/[×*xX=\-–—+:：.,\s\d]/g,"");
+  let isNumberLine=ln=>{
+    let stripped=ln.replace(/(?:تومان|تومن|ریال|irr|irt|عدد|پرس|کیلو|گرم|لیتر)/gi," ").replace(/[*=\-–—+:：.,%\s\d]/g,"");
     if(stripped.length>0)return!1;
-    let toks=scnNumTokens(ln);
-    return toks.some(t=>t.val>=100);
+    return scnNumTokens(ln).length>0;
   };
-  let isTitleOnlyLine=ln=>{
-    if(ln.length<2||ln.length>60)return!1;
+  let isAmountOnly=ln=>isNumberLine(ln)&&scnNumTokens(ln).some(t=>t.val>=100);
+  let isNameOnly=ln=>{
+    if(ln.length<2||ln.length>50)return!1;
     if(!HAS_WORD.test(ln))return!1;
     if(roleOf(ln))return!1;
     if(scnHasPhrase(ln,SKIP_K))return!1;
-    if(scnNumTokens(ln).some(t=>t.val>=50))return!1;
+    if(scnNumTokens(ln).some(t=>t.val>=100))return!1;
     if(/[:：]/.test(ln))return!1;
-    if(/(?:صورت\s*حساب|فاکتور|رسید|خوش\s*آمدید|خرید\s*شما|invoice|receipt)/i.test(ln))return!1;
     return!0;
   };
-  // Merge 2-line label+amount pairs (common in narrow receipts & POS/SnappFood)
+
+  /* ---- line assembly: merge role lines and stacked column lines ---- */
   let lines=[];
   for(let i=0;i<rawLines.length;i++){
     let cur=rawLines[i],nxt=rawLines[i+1];
-    let r=roleOf(cur);
-    if(r&&!scnNumTokens(cur).some(t=>t.val>=100)&&nxt&&isAmountOnlyLine(nxt)){
-      lines.push(cur+" "+nxt);i++;continue;
-    }
-    if(i>0&&nxt&&isTitleOnlyLine(cur)&&!scnHasPhrase(cur,["پذیرنده","فروشنده","نام فروشگاه"])&&isAmountOnlyLine(nxt)){
-      lines.push(cur+" "+nxt);i++;continue;
+    if(nxt&&roleOf(cur)&&!scnNumTokens(cur).some(t=>t.val>=100)&&isAmountOnly(nxt)){lines.push(cur+" "+nxt);i++;continue}
+    if(nxt&&isNameOnly(cur)&&isNumberLine(nxt)){
+      // Stack up to 3 following amount-only lines (rotated / narrow receipts)
+      let merged=[cur],k=i+1;
+      while(k<rawLines.length&&merged.length<4&&isNumberLine(rawLines[k])&&!roleOf(rawLines[k])&&!isNameOnly(rawLines[k])){merged.push(rawLines[k]);k++}
+      if(merged.length>1){lines.push(merged.join(" "));i=k-1;continue}
     }
     lines.push(cur);
   }
-  // Merchant detection
+
+  /* ---- merchant ---- */
   let merchant="";
   for(let i=0;i<Math.min(10,rawLines.length);i++){
     let ln=rawLines[i],nxt=rawLines[i+1];
-    if(scnHasPhrase(ln,["شماره پذیرنده","کد پذیرنده","رسید پذیرنده","کد فروشگاه","شماره فروشگاه"]))continue;
+    if(scnHasPhrase(ln,["شماره پذیرنده","کد پذیرنده","رسید پذیرنده","کد فروشگاه","شماره فروشگاه","شماره"]))continue;
     if(scnNumTokens(ln).some(t=>t.val>=500))continue;
-    if(i>0&&nxt&&isAmountOnlyLine(nxt))continue;
+    if(i>0&&nxt&&isAmountOnly(nxt))continue;
     if(scnHasPhrase(ln,MERCH_K)){
       let cand=/[:：]/.test(ln)?ln.split(/[:：]/).slice(1).join(" ").trim():ln.trim();
       cand=cand.split(/\s[-–—]\s*(?:شعبه|تلفن|آدرس|شماره|کد)/)[0];
       cand=scnCleanName(cand);
-      if(cand.length>=2&&HAS_WORD.test(cand)&&!/^\d+$/.test(cand)){merchant=cand.slice(0,60);break}
+      if(cand.length>=2&&HAS_WORD.test(cand)){merchant=cand.slice(0,60);break}
     }
   }
   if(!merchant){
@@ -332,73 +412,58 @@ function parseReceiptText(rawText){
       merchant=cand;break;
     }
   }
+
   let date=scnExtractDate(rawLines);
-  let pickAmt=ln=>{
-    let vals=scnNumTokens(ln).map(t=>Math.round(t.val)).filter(v=>v>=100);
-    return vals.length?Math.max(...vals):0;
-  };
+  let pickAmt=ln=>{let v=scnNumTokens(ln).map(t=>Math.round(t.val)).filter(x=>x>=100);return v.length?Math.max(...v):0};
+
   let sub=0,tax=0,svcMap=new Map(),disc=0,total=0,finalTotal=0;
-  let items=[],seen=new Set();
+  let items=[],byKey=new Map();
   let parseItem=ln=>{
-    // Strip leading row number like "1." "1-" "1)" or "1 " when followed by text and prices
-    let work=ln.replace(/^\s*[\[(]?\d{1,2}[\]).\-–—]\s+/,"").trim();
-    if(/^\d{1,2}\s+[\u0600-\u06FFA-Za-z]/.test(work)&&scnNumTokens(work).length>=2){
-      let stripped=work.replace(/^\d{1,2}\s+/,"");
-      if(scnNumTokens(stripped).some(t=>t.val>=500))work=stripped;
-    }
+    let work=ln.replace(/^\s*[\[(]?\d{1,2}[\]).\-–—]\s+/,"").replace(/^\s*\d{1,2}\s+(?=[\u0600-\u06FFA-Za-z])/,"").trim();
     let toks=scnNumTokens(work);
-    if(!toks.length||!toks.some(t=>t.val>=500))return null;
-    // Detect if numbers are at the START (RTL OCR order: total unit qty name) or END (name qty unit total)
+    if(!toks.length)return null;
+    let approxEq=(a,b)=>Math.abs(a-b)<=Math.max(10,b*0.02);
+    let last=toks[toks.length-1];
+    // Case: single glued digit run holding qty+unit+total (columns fused by OCR)
+    if(toks.length===1&&last.glued){
+      let g=scnSplitGlued(last.digits);
+      if(!g)return null;
+      let name=scnCleanName(work.slice(0,last.start),!0);
+      if(name.length<2||!HAS_WORD.test(name))return null;
+      if(/[\u0600-\u06FF]/.test(name))name=j(name);
+      return{name:name.slice(0,80),qty:g.qty,unitPrice:g.unitPrice,lineTotal:g.lineTotal};
+    }
+    let significant=toks.filter(t=>t.val>=500&&!t.glued);
+    if(!significant.length)return null;
     let firstT=toks[0],lastT=toks[toks.length-1];
     let textBefore=work.slice(0,firstT.start).replace(/[^\u0600-\u06FFA-Za-z]/g,"").length;
     let textAfter=work.slice(lastT.end).replace(/(?:تومان|تومن|ریال|عدد|پرس|کیلو|گرم|لیتر|irr|irt)/gi,"").replace(/[^\u0600-\u06FFA-Za-z]/g,"").length;
     let qty=1,unit=0,lineTotal=0,name="";
-    let approxEq=(a,b)=>Math.abs(a-b)<=Math.max(10,b*0.02);
     if(textAfter>=2&&textBefore<2){
-      // RTL reversed order: e.g. "1,280,000 320,000 4 کباب کوبیده" or "65,000 سالاد شیرازی"
-      let g=toks.slice(0,3),nameStart=lastT.end;
-      if(g.length===3&&g[2].val>0&&g[2].val<=200&&approxEq(g[2].val*g[1].val,g[0].val)){
-        qty=g[2].val;unit=Math.round(g[1].val);lineTotal=Math.round(g[0].val);nameStart=g[2].end;
-      }else if(g.length===3&&g[0].val>0&&g[0].val<=200&&approxEq(g[0].val*g[1].val,g[2].val)){
-        qty=g[0].val;unit=Math.round(g[1].val);lineTotal=Math.round(g[2].val);nameStart=g[2].end;
-      }else if(g.length>=2&&g[1].val>0&&g[1].val<=100&&g[0].val>=g[1].val*500){
-        qty=g[1].val;lineTotal=Math.round(g[0].val);unit=Math.round(lineTotal/qty);nameStart=g[1].end;
-      }else{
-        lineTotal=Math.round(firstT.val);unit=lineTotal;nameStart=firstT.end;
-      }
+      // RTL reversed order: total unit qty NAME
+      let g=toks.filter(t=>!t.glued).slice(0,3),nameStart=lastT.end;
+      if(g.length===3&&g[2].val>0&&g[2].val<=200&&approxEq(g[2].val*g[1].val,g[0].val)){qty=g[2].val;unit=Math.round(g[1].val);lineTotal=Math.round(g[0].val);nameStart=g[2].end}
+      else if(g.length===3&&g[0].val>0&&g[0].val<=200&&approxEq(g[0].val*g[1].val,g[2].val)){qty=g[0].val;unit=Math.round(g[1].val);lineTotal=Math.round(g[2].val);nameStart=g[2].end}
+      else if(g.length>=2&&g[1].val>0&&g[1].val<=100&&g[0].val>=g[1].val*500){qty=g[1].val;lineTotal=Math.round(g[0].val);unit=Math.round(lineTotal/qty);nameStart=g[1].end}
+      else{lineTotal=Math.round(firstT.val);unit=lineTotal;nameStart=firstT.end}
       name=work.slice(nameStart);
     }else{
-      // Normal order: "کباب کوبیده 4 320,000 1,280,000" or "کباب 2 * 320,000" or "سالاد 65,000"
-      let tail3=toks.slice(-3),nameEnd=lastT.start;
-      let matched=!1;
+      let clean=toks.filter(t=>!t.glued),tail3=clean.slice(-3),nameEnd=(clean[clean.length-1]||lastT).start,matched=!1;
       if(tail3.length===3){
         let[a,b,c]=tail3;
-        if(a.val>0&&a.val<=500&&b.val>=100&&approxEq(a.val*b.val,c.val)){
-          qty=a.val;unit=Math.round(b.val);lineTotal=Math.round(c.val);nameEnd=a.start;matched=!0;
-        }else if(b.val>0&&b.val<=500&&a.val>=100&&approxEq(a.val*b.val,c.val)){
-          qty=b.val;unit=Math.round(a.val);lineTotal=Math.round(c.val);nameEnd=a.start;matched=!0;
-        }
+        if(a.val>0&&a.val<=500&&b.val>=100&&approxEq(a.val*b.val,c.val)){qty=a.val;unit=Math.round(b.val);lineTotal=Math.round(c.val);nameEnd=a.start;matched=!0}
+        else if(b.val>0&&b.val<=500&&a.val>=100&&approxEq(a.val*b.val,c.val)){qty=b.val;unit=Math.round(a.val);lineTotal=Math.round(c.val);nameEnd=a.start;matched=!0}
       }
-      if(!matched&&toks.length>=2){
-        let[a,b]=toks.slice(-2);
-        let between=work.slice(a.end,b.start);
-        if(/[×*xX]/.test(between)&&a.val>0&&a.val<=200&&b.val>=500){
-          qty=a.val;unit=Math.round(b.val);lineTotal=Math.round(a.val*b.val);nameEnd=a.start;matched=!0;
-        }else if(a.val>0&&a.val<=99&&b.val>=a.val*500&&!/[\u0600-\u06FF]{3,}/.test(between.replace(/(?:عدد|پرس|کیلو|کیلوگرم|لیتر|بسته|بطری|قوطی|دانه)/g,""))){
-          // Avoid treating product specs like "برنج 5 کیلویی 620,000" as qty=5
-          if(!/کیلویی|لیتری|گرمی|متری|تایی|نفره|اینچ|سی\s*سی/.test(between)){
-            qty=a.val;lineTotal=Math.round(b.val);unit=Math.round(lineTotal/qty);nameEnd=a.start;matched=!0;
-          }
-        }
+      if(!matched&&clean.length>=2){
+        let[a,b]=clean.slice(-2),between=work.slice(a.end,b.start);
+        if(/[*xX]/.test(between)&&a.val>0&&a.val<=200&&b.val>=500){qty=a.val;unit=Math.round(b.val);lineTotal=Math.round(a.val*b.val);nameEnd=a.start;matched=!0}
+        else if(a.val>0&&a.val<=99&&b.val>=a.val*500&&!/[\u0600-\u06FF]{3,}/.test(between.replace(/(?:عدد|پرس|کیلو|کیلوگرم|لیتر|بسته|بطری|قوطی|دانه)/g,""))&&!/کیلویی|لیتری|گرمی|متری|تایی|نفره|اینچ/.test(between)){qty=a.val;lineTotal=Math.round(b.val);unit=Math.round(lineTotal/qty);nameEnd=a.start;matched=!0}
       }
-      if(!matched){
-        lineTotal=Math.round(lastT.val);unit=lineTotal;nameEnd=lastT.start;
-      }
+      if(!matched){let lt=clean[clean.length-1];lineTotal=Math.round(lt.val);unit=lineTotal;nameEnd=lt.start}
       name=work.slice(0,nameEnd);
     }
     if(lineTotal<500||lineTotal>5e9)return null;
-    name=scnCleanName(name.replace(/\s*\d{1,3}\s*[×*xX]\s*$/,""),!0);
-    // Convert any remaining Latin digits inside Persian product names (e.g. "برنج 5 کیلویی")
+    name=scnCleanName(name.replace(/\s*\d{1,3}\s*[*xX]\s*$/,""),!0);
     if(/[\u0600-\u06FF]/.test(name))name=j(name);
     if(name.length<2||!HAS_WORD.test(name))return null;
     if(scnHasPhrase(name,["جمع","مبلغ","تخفیف","مالیات","حق سرویس","هزینه سرویس","پرداخت","پذیرنده","فروشنده","total","subtotal"]))return null;
@@ -427,9 +492,15 @@ function parseReceiptText(rawText){
     if(!HAS_WORD.test(ln))continue;
     let it=parseItem(ln);
     if(!it)continue;
-    let k=it.name+"|"+it.lineTotal+"|"+it.qty;
-    if(seen.has(k))continue;
-    seen.add(k);
+    // Merge genuinely duplicated rows (same product listed twice) instead of dropping them
+    let key=it.name+"|"+it.unitPrice;
+    if(byKey.has(key)){
+      let prev=byKey.get(key);
+      prev.qty=Number((prev.qty+it.qty).toFixed(2));
+      prev.lineTotal+=it.lineTotal;
+      continue;
+    }
+    byKey.set(key,it);
     items.push(it);
   }
   let svc=[...svcMap.values()].reduce((a,b)=>a+b,0);
@@ -447,12 +518,11 @@ function parseReceiptText(rawText){
   }
   return{merchant,date,subtotal:sub||itemsSum,tax,svc,disc,printedTotal,total:effTotal,currency,items,mismatch,rawText:text.trim()};
 }
+/* ---------- OCR ---------- */
 function scnLoadScript(src){
   return new Promise((res,rej)=>{
     let s=document.createElement("script");
-    s.src=src;s.async=!0;
-    s.onload=()=>res();
-    s.onerror=()=>rej(new Error("load"));
+    s.src=src;s.async=!0;s.onload=()=>res();s.onerror=()=>rej(new Error("load"));
     document.head.appendChild(s);
   });
 }
@@ -474,11 +544,11 @@ function scnDecodeImg(file){
     img.src=url;
   });
 }
-async function scnPreprocess(file,rot,high){
+/* One decode -> thumbnail + two OCR variants (contrast-stretched gray, Otsu binary) */
+async function scnPreprocess(file,rot){
   let img=await scnDecodeImg(file);
   let r=((rot%360)+360)%360,swap=r===90||r===270;
   let sw=swap?img.height:img.width,sh=swap?img.width:img.height;
-  // Thumbnail for preview
   let tScale=Math.min(1,900/Math.max(sw,sh));
   let tc=document.createElement("canvas");
   tc.width=Math.max(1,Math.round(sw*tScale));tc.height=Math.max(1,Math.round(sh*tScale));
@@ -486,56 +556,47 @@ async function scnPreprocess(file,rot,high){
   tctx.translate(tc.width/2,tc.height/2);tctx.rotate(r*Math.PI/180);
   tctx.drawImage(img,-img.width*tScale/2,-img.height*tScale/2,img.width*tScale,img.height*tScale);
   let thumb=tc.toDataURL("image/jpeg",0.78);
-  // OCR canvas: upscale small images, cap huge photos
+  // Tesseract is happiest around 300dpi: upscale small receipts, cap huge photos
   let maxSide=Math.max(sw,sh),scale=1;
-  if(maxSide>2000)scale=2000/maxSide;
-  else if(sw<1000)scale=Math.min(2,1400/Math.max(1,sw),2000/Math.max(1,maxSide));
+  if(maxSide>2600)scale=2600/maxSide;
+  else if(sw<1300)scale=Math.min(2.2,1700/Math.max(1,sw));
   let c=document.createElement("canvas");
   c.width=Math.max(1,Math.round(sw*scale));c.height=Math.max(1,Math.round(sh*scale));
   let ctx=c.getContext("2d",{willReadFrequently:!0});
   ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
   ctx.translate(c.width/2,c.height/2);ctx.rotate(r*Math.PI/180);
+  ctx.imageSmoothingQuality="high";
   ctx.drawImage(img,-img.width*scale/2,-img.height*scale/2,img.width*scale,img.height*scale);
   let id=ctx.getImageData(0,0,c.width,c.height),px=id.data,n=px.length>>2;
-  let hist=new Uint32Array(256),sum=0;
-  for(let i=0;i<px.length;i+=4){
+  let gray=new Uint8ClampedArray(n),sum=0,hist=new Uint32Array(256);
+  for(let i=0,p=0;i<px.length;i+=4,p++){
     let g=(px[i]*77+px[i+1]*150+px[i+2]*29)>>8;
-    px[i]=px[i+1]=px[i+2]=g;hist[g]++;sum+=g;
+    gray[p]=g;hist[g]++;sum+=g;
   }
   let invert=(sum/Math.max(1,n))<112;
-  if(invert){
-    hist.fill(0);
-    for(let i=0;i<px.length;i+=4){let g=255-px[i];px[i]=px[i+1]=px[i+2]=g;hist[g]++}
-  }
-  // 2%..98% contrast stretch
+  if(invert){hist.fill(0);for(let p=0;p<n;p++){gray[p]=255-gray[p];hist[gray[p]]++}}
   let lo=0,hi=255,acc=0,cLo=n*0.02,cHi=n*0.98;
   for(let g=0;g<256;g++){acc+=hist[g];if(acc>=cLo){lo=g;break}}
   acc=0;
   for(let g=255;g>=0;g--){acc+=hist[g];if(n-acc<=cHi){hi=g;break}}
   let span=Math.max(24,hi-lo);
-  if(high){
-    // Otsu threshold on stretched grayscale for faint thermal paper
-    let h2=new Uint32Array(256),sAll=0;
-    for(let i=0;i<px.length;i+=4){
-      let g=Math.max(0,Math.min(255,Math.round((px[i]-lo)*255/span)));
-      px[i]=g;h2[g]++;sAll+=g;
-    }
-    let sB=0,wB=0,best=0,thr=150;
-    for(let t=0;t<256;t++){
-      wB+=h2[t];if(!wB)continue;let wF=n-wB;if(!wF)break;
-      sB+=t*h2[t];let mB=sB/wB,mF=(sAll-sB)/wF,vb=wB*wF*(mB-mF)*(mB-mF);
-      if(vb>best){best=vb;thr=t}
-    }
-    for(let i=0;i<px.length;i+=4){let v=px[i]<thr?0:255;px[i]=px[i+1]=px[i+2]=v}
-  }else{
-    for(let i=0;i<px.length;i+=4){
-      let g=Math.max(0,Math.min(255,Math.round((px[i]-lo)*255/span)));
-      px[i]=px[i+1]=px[i+2]=g;
-    }
+  let stretched=new Uint8ClampedArray(n);
+  let h2=new Uint32Array(256),sAll=0;
+  for(let p=0;p<n;p++){let g=Math.max(0,Math.min(255,Math.round((gray[p]-lo)*255/span)));stretched[p]=g;h2[g]++;sAll+=g}
+  // Otsu threshold
+  let sB=0,wB=0,best=0,thr=150;
+  for(let t=0;t<256;t++){
+    wB+=h2[t];if(!wB)continue;let wF=n-wB;if(!wF)break;
+    sB+=t*h2[t];let mB=sB/wB,mF=(sAll-sB)/wF,vb=wB*wF*(mB-mF)*(mB-mF);
+    if(vb>best){best=vb;thr=t}
   }
-  ctx.putImageData(id,0,0);
-  let blob=await new Promise(res=>c.toBlob(b=>res(b),"image/png"));
-  return{blob,thumb};
+  let mkBlob=async(arr)=>{
+    let o=ctx.createImageData(c.width,c.height);
+    for(let p=0,i=0;p<n;p++,i+=4){let v=arr[p];o.data[i]=o.data[i+1]=o.data[i+2]=v;o.data[i+3]=255}
+    ctx.putImageData(o,0,0);
+    return await new Promise(res=>c.toBlob(b=>res(b),"image/png"));
+  };
+  return{thumb,grayBlob:await mkBlob(stretched),binBlob:await mkBlob(stretched.map(v=>v<thr?0:255))};
 }
 function openScan(reopen){
   F();
@@ -550,22 +611,16 @@ function openScan(reopen){
     tab:"img",
     file:reopen&&f.scanDraft?f.scanDraft.file||null:null,
     rot:reopen&&f.scanDraft?f.scanDraft.rot||0:0,
-    high:reopen&&f.scanDraft?!!f.scanDraft.high:!1,
-    thumb:reopen&&f.scanDraft?f.scanDraft.thumb||"": "",
+    thumb:reopen&&f.scanDraft?f.scanDraft.thumb||"":"",
     rawText:reopen&&f.scanDraft?f.scanDraft.rawText||"":"",
     status:"آماده‌سازی تصویر…",
     prog:0,
     err:"",
+    conf:reopen&&f.scanDraft?f.scanDraft.conf||0:0,
     draft:reopen&&f.scanDraft?JSON.parse(JSON.stringify(Object.assign({},f.scanDraft,{file:null}))):null,
-    showExt:!1,
-    showRaw:!1,
-    showBig:!1,
-    nextKey:1
+    showExt:!1,showRaw:!1,showBig:!1,nextKey:1
   };
-  if(st.draft){
-    st.showExt=!!(st.draft.tax||st.draft.svc||st.draft.disc);
-    st.nextKey=st.draft.items.length+10;
-  }
+  if(st.draft){st.showExt=!!(st.draft.tax||st.draft.svc||st.draft.disc);st.nextKey=st.draft.items.length+10}
   let shb=document.createElement("div");
   shb.id="shb";
   shb.innerHTML='<div id="shs" style="max-height:92vh;overflow:auto"></div>';
@@ -575,49 +630,34 @@ function openScan(reopen){
   let close=()=>{abortOcr();C()};
   shb.onclick=e=>{if(e.target===shb)close()};
   let alive=()=>jobId===scnJob&&document.body.contains(shb);
-  let mkDraft=(parsed,src)=>{
+  let mkDraft=(parsed,src,conf)=>{
     let curDate=l("dt")?l("dt").value.trim():j(nt());
     let curTitle=l("tt")?l("tt").value.trim():"";
-    let items=(parsed.items||[]).map((it,i)=>({
-      k:"i"+(st.nextKey+i),
-      name:it.name,
-      qty:it.qty,
-      unit:it.unitPrice,
-      lineTotal:it.lineTotal,
-      pids:allIds.slice()
-    }));
+    let items=(parsed.items||[]).map((it,i)=>({k:"i"+(st.nextKey+i),name:it.name,qty:it.qty,unit:it.unitPrice,lineTotal:it.lineTotal,pids:allIds.slice()}));
     st.nextKey+=items.length+1;
     let d={
       title:parsed.merchant||curTitle||"",
       dateText:parsed.date?j(parsed.date):(curDate||j(nt())),
-      items,
-      tax:parsed.tax||0,
-      svc:parsed.svc||0,
-      disc:parsed.disc||0,
-      total:parsed.total||0,
-      printedTotal:parsed.printedTotal||0,
-      currency:parsed.currency||"IRT",
-      origCurrency:parsed.currency||"IRT",
-      scaled:0,
-      mismatch:!!parsed.mismatch,
-      splitMode:items.length?"items":"total",
-      totalIds:allIds.slice(),
-      src,
-      applied:!1
+      items,tax:parsed.tax||0,svc:parsed.svc||0,disc:parsed.disc||0,
+      total:parsed.total||0,printedTotal:parsed.printedTotal||0,
+      currency:parsed.currency||"IRT",origCurrency:parsed.currency||"IRT",
+      scaled:0,mismatch:!!parsed.mismatch,conf:Math.round(conf||0),
+      splitMode:items.length?"items":"total",totalIds:allIds.slice(),src,applied:!1
     };
     st.showExt=!!(d.tax||d.svc||d.disc);
+    st.conf=d.conf;
     st.draft=d;
   };
-  let runOcr=async(file,rot,high)=>{
+  let runOcr=async(file,rot)=>{
     if(!file)return;
     if(file.type&&!file.type.startsWith("image/")){st.err="فقط فایل تصویر (JPG / PNG) پشتیبانی می‌شود.";draw();return}
     if(file.size>15*1024*1024){st.err="حجم عکس زیاد است (حداکثر ۱۵ مگابایت).";draw();return}
-    cancelled=!1;st.file=file;st.rot=rot||0;st.high=!!high;
-    st.err="";st.step="ocr";st.status="آماده‌سازی و بهبود وضوح تصویر…";st.prog=0.05;
+    cancelled=!1;st.file=file;st.rot=rot||0;st.err="";st.conf=0;
+    st.step="ocr";st.status="آماده‌سازی و بهبود وضوح تصویر…";st.prog=0.05;
     draw();
     let prep;
     try{
-      prep=await scnPreprocess(file,st.rot,st.high);
+      prep=await scnPreprocess(file,st.rot);
       if(!alive()||cancelled)return;
       st.thumb=prep.thumb;st.status="بارگذاری موتور تشخیص متن…";st.prog=0.14;
       draw();
@@ -625,48 +665,60 @@ function openScan(reopen){
       if(!alive()||cancelled)return;
       st.err="خواندن تصویر ممکن نشد؛ عکس دیگری امتحان کنید.";st.step="pick";draw();return;
     }
-    let LBL={
-      "loading tesseract core":"بارگذاری هسته تشخیص متن…",
-      "initializing tesseract":"راه‌اندازی تشخیص متن…",
-      "loading language traineddata":"دریافت بسته زبان فارسی (فقط بار اول)…",
-      "initializing api":"آماده‌سازی خواندن فاکتور…",
-      "recognizing text":"در حال خواندن متن فاکتور…"
-    };
+    const LBL={"loading tesseract core":"بارگذاری هسته تشخیص متن…","initializing tesseract":"راه‌اندازی تشخیص متن…","loading language traineddata":"دریافت بسته زبان فارسی (فقط بار اول)…","initializing api":"آماده‌سازی خواندن فاکتور…","recognizing text":"در حال خواندن متن فاکتور…"};
+    let Tess,worker;
     try{
-      let Tess=await scnLoadTesseract();
+      Tess=await scnLoadTesseract();
       if(!alive()||cancelled)return;
-      let upd=(msg,p)=>{
-        if(!alive()||cancelled){abortOcr();return}
-        st.status=LBL[msg]||"در حال خواندن متن فاکتور…";
-        st.prog=Math.max(0.15,Math.min(0.96,msg==="recognizing text"?0.45+0.5*(p||0):0.15+0.28*(p||0)));
-        let se=l("scnSt"),be=l("scnBr"),pe=l("scnPc");
-        if(se)se.textContent=st.status;
-        if(be)be.style.width=Math.round(st.prog*100)+"%";
-        if(pe)pe.textContent=R(Math.round(st.prog*100))+"٪";
-      };
-      let w=await Tess.createWorker("fas+eng",1,{
-        langPath:"https://tessdata.projectnaptha.com/4.0.0_fast",
-        logger:m=>upd(m.status,m.progress)
+      worker=await Tess.createWorker(scnLang,1,{
+        langPath:"https://tessdata.projectnaptha.com/4.0.0",
+        logger:m=>{
+          if(!alive()||cancelled){abortOcr();return}
+          st.status=LBL[m.status]||"در حال خواندن متن فاکتور…";
+          st.prog=Math.max(0.15,Math.min(0.9,m.status==="recognizing text"?0.45+0.45*(m.progress||0):0.15+0.28*(m.progress||0)));
+          let se=l("scnSt"),be=l("scnBr"),pe=l("scnPc");
+          if(se)se.textContent=st.status;
+          if(be)be.style.width=Math.round(st.prog*100)+"%";
+          if(pe)pe.textContent=R(Math.round(st.prog*100))+"٪";
+        }
       });
-      workerRef=w;
+      workerRef=worker;
       if(!alive()||cancelled){abortOcr();return}
-      await w.setParameters({preserve_interword_spaces:"1"});
-      let res=await w.recognize(prep.blob);
+      await worker.setParameters({preserve_interword_spaces:"1"});
+      // Pass 1: contrast-stretched grayscale
+      let r1=await worker.recognize(prep.grayBlob);
+      let t1=(r1&&r1.data&&r1.data.text||"").trim(),c1=(r1&&r1.data&&r1.data.confidence)||0;
+      if(!alive()||cancelled){abortOcr();return}
+      let best={text:t1,conf:c1};
+      // Pass 2 (only if pass 1 looks weak): binarised image often rescues thermal paper
+      if(c1<78||t1.replace(/\s/g,"").length<25){
+        if(alive()&&!cancelled){
+          st.status="خواندن مجدد با وضوح بالاتر…";st.prog=0.72;
+          let se=l("scnSt"),be=l("scnBr");
+          if(se)se.textContent=st.status;if(be)be.style.width="72%";
+          let r2=await worker.recognize(prep.binBlob);
+          let t2=(r2&&r2.data&&r2.data.text||"").trim(),c2=(r2&&r2.data&&r2.data.confidence)||0;
+          if(!alive()||cancelled){abortOcr();return}
+          if(pickBetter(t1,c1,t2,c2)!==best)best={text:t2,conf:c2};
+        }
+      }
       workerRef=null;
-      await w.terminate().catch(()=>{});
+      await worker.terminate().catch(()=>{});
       if(!alive()||cancelled)return;
-      let txt=(res&&res.data&&res.data.text||"").trim();
+      let txt=best.text;
+      st.conf=Math.round(best.conf||0);
       st.rawText=txt;
-      if(txt.length<4){
-        st.err="متن خوانایی در عکس پیدا نشد. می‌توانید عکس واضح‌تری بگیرید، کنتراست بالا را بزنید یا متن/اقلام را دستی وارد کنید.";
-        mkDraft({items:[],total:0,currency:"IRT"},"img");
+      if(txt.replace(/\s/g,"").length<4){
+        st.err="متن خوانایی در عکس پیدا نشد. عکس واضح‌تر و پرنورتر بگیرید، یا از «متن فاکتور» / «نمونه» استفاده کنید.";
+        mkDraft({items:[],total:0,currency:"IRT"},"img",st.conf);
         st.step="review";draw();return;
       }
       let parsed=parseReceiptText(txt);
       st.rawText=parsed.rawText||txt;
-      mkDraft(parsed,"img");
+      mkDraft(parsed,"img",best.conf);
       if(!parsed.items.length&&!parsed.total){
-        st.err="مبلغی به‌طور خودکار شناسایی نشد؛ از متن خام یا کادرهای زیر دستی اصلاح کنید.";
+        st.err="مبلغی به‌طور خودکار شناسایی نشد. متن خام را باز کنید و عدد مبلغ را دستی بگذارید، یا اقلام را دستی وارد کنید.";
+        st.showRaw=!0;
       }
       st.step="review";draw();
     }catch{
@@ -676,16 +728,21 @@ function openScan(reopen){
       st.step="pick";st.tab="txt";draw();
     }
   };
+  let pickBetter=(t1,c1,t2,c2)=>{
+    // Prefer whichever yields more money/line structure; tie-break on raw confidence
+    let score=t=>{let p=parseReceiptText(t);return(p.items.length*3)+(p.total>0?4:0)+(p.date?1:0)+(p.merchant?1:0)};
+    let s1=score(t1),s2=score(t2);
+    if(s1!==s2)return s2>s1?{text:t2,conf:c2}:{text:t1,conf:c1};
+    return c2>c1?{text:t2,conf:c2}:{text:t1,conf:c1};
+  };
   let analyzeTxt=()=>{
     let t=(st.rawText||"").trim();
     if(t.length<4){st.err="متن فاکتور خیلی کوتاه است.";draw();return}
     st.err="";
     let parsed=parseReceiptText(t);
     st.rawText=parsed.rawText||t;
-    mkDraft(parsed,st.thumb?"img":"txt");
-    if(!parsed.items.length&&!parsed.total){
-      st.err="مبلغی در متن پیدا نشد؛ می‌توانید مبلغ یا اقلام را دستی وارد کنید.";
-    }
+    mkDraft(parsed,st.thumb?"img":"txt",st.conf);
+    if(!parsed.items.length&&!parsed.total)st.err="مبلغی در متن پیدا نشد؛ می‌توانید مبلغ یا اقلام را دستی وارد کنید.";
     st.step="review";draw();
   };
   let scaleDraft=factor=>{
@@ -711,7 +768,7 @@ function openScan(reopen){
     }
     rows+=`<div class="row"><b>مبلغ کل</b><span class="scn-tot">${$(calc.total)}</span></div>`;
     if(d.splitMode==="items"&&d.printedTotal>0&&Math.abs(calc.total-d.printedTotal)>Math.max(1000,d.printedTotal*0.02)){
-      rows+=`<div class="s" style="color:var(--pv);margin-top:4px">⚠️ مبلغ کل خوانده‌شده روی فاکتور ${$(d.printedTotal)} بود؛ اقلام یا مالیات/تخفیف را بررسی کنید.</div>`;
+      rows+=`<div class="s" style="color:var(--pv);margin-top:4px">⚠️ مبلغ روی فاکتور ${$(d.printedTotal)} بود؛ اقلام یا مالیات/تخفیف را بررسی کنید.</div>`;
     }
     if(calc.total>0&&calc.targets.length){
       let nm=id=>(people.find(p=>p.id===id)||{name:"؟"}).name;
@@ -722,10 +779,7 @@ function openScan(reopen){
       }
     }
     box.innerHTML=rows;
-    if(btn){
-      btn.disabled=!(calc.total>0&&calc.targets.length>0);
-      btn.textContent=calc.total>0?"اعمال در فرم هزینه ("+$(calc.total)+")":"مبلغ یا اقلام را وارد کنید";
-    }
+    if(btn){btn.disabled=!(calc.total>0&&calc.targets.length>0);btn.textContent=calc.total>0?"اعمال در فرم هزینه ("+$(calc.total)+")":"مبلغ یا اقلام را وارد کنید"}
   };
   let applyToForm=()=>{
     let d=st.draft;if(!d)return;
@@ -743,12 +797,10 @@ function openScan(reopen){
     if(d.splitMode==="items"&&calc.custom){
       f.mode="custom";
       calc.targets.forEach(id=>{let v=calc.shares[id]||0;f.cust[id]=v;f.ex[id]=String(v)});
-    }else{
-      f.mode="equal";
-    }
+    }else{f.mode="equal"}
     document.querySelectorAll("#mseg div").forEach(el=>el.classList.toggle("on",el.dataset.m===f.mode));
     d.applied=!0;
-    f.scanDraft=Object.assign({},d,{file:st.file,rot:st.rot,high:st.high,thumb:st.thumb,rawText:st.rawText});
+    f.scanDraft=Object.assign({},d,{file:st.file,rot:st.rot,thumb:st.thumb,rawText:st.rawText});
     syncScnInfo();
     J();
     close();
@@ -761,42 +813,56 @@ function openScan(reopen){
     let errHtml=st.err?`<div class="scn-warn" style="background:var(--no-bg);border-color:transparent;color:var(--no)"><span>${x(st.err)}</span></div>`:"";
     if(st.step==="pick"){
       shs.innerHTML=`<div class="shn">🧾 اسکن فاکتور</div>
-        <div class="s" style="text-align:center;margin-bottom:10px">از فاکتور یا رسید کارتخوان عکس بگیرید تا مبلغ، تاریخ و سهم اقلام خودکار محاسبه شود.</div>
+        <div class="s" style="text-align:center;margin-bottom:10px">از فاکتور یا رسید عکس بگیرید تا مبلغ، تاریخ و سهم اقلام خودکار حساب شود.</div>
         ${errHtml}
-        <div class="seg" id="scnSeg"><div data-t="img" class="${st.tab==="img"?"on":""}">عکس فاکتور</div><div data-t="txt" class="${st.tab==="txt"?"on":""}">متن فاکتور</div></div>
+        <div class="seg" id="scnSeg"><div data-t="img" class="${st.tab==="img"?"on":""}">عکس فاکتور</div><div data-t="txt" class="${st.tab==="txt"?"on":""}">متن فاکتور</div><div data-t="smp" class="${st.tab==="smp"?"on":""}">نمونه</div></div>
         ${st.tab==="img"?`<div class="scn-drop" id="scnDp">
           <div class="scn-grid2">
             <button type="button" class="scn-tile pr" id="scnCam"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>عکس با دوربین</span></button>
             <button type="button" class="scn-tile" id="scnGal"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>انتخاب از گالری</span></button>
           </div>
-          <div class="s" style="margin-top:10px;line-height:1.7">صاف از بالا و در نور خوب عکس بگیرید. پردازش تصویر داخل همین مرورگر انجام می‌شود.</div>
+          <div class="s" style="margin-top:10px;line-height:1.7">صاف از بالا، پرنور و بدون سایه عکس بگیرید. پردازش تصویر داخل همین مرورگر انجام می‌شود.</div>
+          <label class="s" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;cursor:pointer">
+            <input type="checkbox" id="scnEng" ${scnLang==="fas+eng"?"checked":""} style="width:16px;height:16px;accent-color:var(--ac)">
+            فاکتور انگلیسی است (بسته زبان بزرگ‌تر، کمی کندتر)
+          </label>
           <input type="file" id="scnInC" accept="image/*" capture="environment" style="display:none">
           <input type="file" id="scnInG" accept="image/*" style="display:none">
         </div>
-        <div style="text-align:center;margin-top:8px"><button type="button" class="g" id="scnMan" style="font-size:12.5px;color:var(--ac)">+ وارد کردن اقلام فاکتور به‌صورت دستی</button></div>`:`
-        <textarea class="scn-ta" id="scnTa" placeholder="متن فاکتور یا رسید را اینجا بچسبانید…&#10;مثلاً:&#10;رستوران شمشک&#10;تاریخ: ۱۴۰۴/۰۹/۱۲&#10;کباب کوبیده ۲ ۳۲۰,۰۰۰ ۶۴۰,۰۰۰&#10;سالاد شیرازی ۱ ۶۵,۰۰۰&#10;مالیات: ۶۳,۴۵۰&#10;قابل پرداخت: ۷۶۸,۴۵۰">${x(st.rawText)}</textarea>
-        <button type="button" class="sb primary" id="scnGoTxt">تحلیل متن فاکتور</button>`}
+        <div style="text-align:center;margin-top:8px"><button type="button" class="g" id="scnMan" style="font-size:12.5px;color:var(--ac)">+ وارد کردن اقلام فاکتور به‌صورت دستی</button></div>`:st.tab==="txt"?`
+        <textarea class="scn-ta" id="scnTa" placeholder="متن فاکتور یا رسید را اینجا بچسبانید…&#10;مثلاً:&#10;رستوران شمشک&#10;تاریخ: ۱۴۰۴/۰۹/۱۲&#10;کباب کوبیده ۲ ۳۲۰,۰۰۰ ۶۴۰,۰۰۰&#10;مالیات: ۶۳,۴۵۰&#10;قابل پرداخت: ۷۰۳,۴۵۰">${x(st.rawText)}</textarea>
+        <button type="button" class="sb primary" id="scnGoTxt">تحلیل متن فاکتور</button>`:`
+        <div class="s" style="margin-bottom:8px;text-align:center">یکی از این رسیدهای واقعی را انتخاب کنید تا کل مسیر را ببینید.</div>
+        <div style="display:flex;flex-direction:column;gap:7px">${SCN_SAMPLES.map(s=>`<button type="button" class="scn-tile" data-smp="${s.id}" style="flex-direction:row;justify-content:flex-start;text-align:right;padding:11px 13px"><span style="font-size:17px">🧾</span><span>${s.label}</span></button>`).join("")}</div>`}
         <button type="button" class="sb" id="sx">انصراف</button>`;
       shs.querySelectorAll("#scnSeg div").forEach(el=>{el.onclick=()=>{st.tab=el.dataset.t;st.err="";draw()}});
       l("sx").onclick=close;
       if(st.tab==="img"){
         let inC=l("scnInC"),inG=l("scnInG"),dp=l("scnDp");
+        l("scnEng").onchange=e=>{scnLang=e.target.checked?"fas+eng":"fas"};
         l("scnCam").onclick=()=>inC.click();
         l("scnGal").onclick=()=>inG.click();
-        inC.onchange=()=>{let fl=inC.files&&inC.files[0];if(fl)runOcr(fl,0,!1)};
-        inG.onchange=()=>{let fl=inG.files&&inG.files[0];if(fl)runOcr(fl,0,!1)};
+        inC.onchange=()=>{let fl=inC.files&&inC.files[0];if(fl)runOcr(fl,0)};
+        inG.onchange=()=>{let fl=inG.files&&inG.files[0];if(fl)runOcr(fl,0)};
         dp.ondragover=e=>{e.preventDefault();dp.classList.add("drag")};
         dp.ondragleave=()=>dp.classList.remove("drag");
-        dp.ondrop=e=>{e.preventDefault();dp.classList.remove("drag");let fl=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(fl)runOcr(fl,0,!1)};
+        dp.ondrop=e=>{e.preventDefault();dp.classList.remove("drag");let fl=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(fl)runOcr(fl,0)};
         l("scnMan").onclick=()=>{
           st.err="";st.thumb="";st.file=null;st.rawText="";
-          mkDraft({items:[{name:"",qty:1,unitPrice:0,lineTotal:0}],total:0,currency:"IRT"},"man");
+          mkDraft({items:[{name:"",qty:1,unitPrice:0,lineTotal:0}],total:0,currency:"IRT"},"man",0);
           st.draft.splitMode="items";st.step="review";draw();
         };
-      }else{
+      }else if(st.tab==="txt"){
         let ta=l("scnTa");
         ta.oninput=()=>{st.rawText=ta.value};
         l("scnGoTxt").onclick=()=>{st.rawText=ta.value;analyzeTxt()};
+      }else{
+        shs.querySelectorAll("[data-smp]").forEach(b=>{b.onclick=()=>{
+          let s=SCN_SAMPLES.find(z=>z.id===b.dataset.smp);
+          if(!s)return;
+          st.rawText=s.text;st.thumb="";st.file=null;
+          analyzeTxt();
+        }});
       }
       return;
     }
@@ -810,16 +876,14 @@ function openScan(reopen){
       l("scnStop").onclick=()=>{abortOcr();st.step="pick";draw()};
       return;
     }
-    // step === "review"
     let d=st.draft;
+    let confChip=d.conf?`<span class="chip" style="margin-inline-start:0;font-size:11.5px;padding:2px 10px;${d.conf>=75?"":"background:var(--gold-bg);color:var(--gold-tx);border-color:var(--pv-bd)"}">دقت خواندن: ${R(d.conf)}٪</span>`:"";
     let thumbBar=st.thumb?`<div class="scn-thumb-bar">
       <div class="scn-tl" id="scnTogBig"><img src="${st.thumb}" alt="فاکتور"><span class="s" style="font-weight:600;color:var(--tx)">${st.showBig?"بستن عکس":"نمایش عکس فاکتور"}</span></div>
-      ${st.file?`<div style="display:flex;gap:5px;flex:0 0 auto">
-        <button type="button" class="scn-mini" id="scnRot" title="چرخش ۹۰ درجه و اسکن مجدد">↻ چرخش</button>
-        <button type="button" class="scn-mini" id="scnHi">${st.high?"حالت عادی":"کنتراست بالا"}</button>
-      </div>`:""}
+      ${st.file?`<div style="display:flex;gap:5px;flex:0 0 auto"><button type="button" class="scn-mini" id="scnRot" title="چرخش ۹۰ درجه و اسکن مجدد">↻ چرخش</button><button type="button" class="scn-mini" id="scnRetry">اسکن مجدد</button></div>`:""}
     </div><div class="scn-thumb-big${st.showBig?" open":""}" id="scnBig"><img src="${st.thumb}" alt="فاکتور"></div>`:"";
     let curWarn=d.currency==="IRR"?`<div class="scn-warn"><span>به نظر می‌رسد مبالغ این فاکتور به <b>ریال</b> هستند.</span><button type="button" id="scnToT">تبدیل به تومان (÷۱۰)</button></div>`:"";
+    let weakWarn=(d.conf&&d.conf<60)||(!d.items.length&&!d.total)?`<div class="scn-warn"><span>خواندن خودکار مطمئن نبود. «متن خام» را باز کنید و عدد مبلغ را اصلاح کنید، یا اقلام را دستی وارد کنید.</span><button type="button" id="scnOpenRaw">متن خام</button></div>`:"";
     let bodyHtml="";
     if(d.splitMode==="items"){
       bodyHtml=`<div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px;gap:6px;flex-wrap:wrap">
@@ -861,12 +925,12 @@ function openScan(reopen){
       <div class="lab">سهیم‌ها (تقسیم مساوی)</div>
       <div class="chips" id="scnTotP">${people.map(p=>`<span class="chip${d.totalIds.includes(p.id)?" on":""}" data-p="${x(p.id)}">${x(p.name)}</span>`).join("")}${d.totalIds.length?"":'<span class="s" style="font-size:11px;color:var(--pv)">(بین همه تقسیم می‌شود)</span>'}</div>`;
     }
-    let rawHtml=st.rawText?`<div style="margin-top:4px">
+    let rawHtml=`<div style="margin-top:4px">
       <button type="button" class="g" id="scnTogRaw" style="font-size:12px;padding:3px 6px">${st.showRaw?"▾ بستن متن خام":"◂ نمایش / ویرایش متن خوانده‌شده"}</button>
       ${st.showRaw?`<div style="margin-top:6px"><textarea class="scn-ta" id="scnRawTa" style="min-height:96px;font-size:12px">${x(st.rawText)}</textarea><button type="button" class="scn-mini" id="scnReP" style="width:100%;padding:7px">تحلیل مجدد متن</button></div>`:""}
-    </div>`:"";
-    shs.innerHTML=`<div class="shn">بازبینی فاکتور</div>
-      ${errHtml}${thumbBar}${curWarn}
+    </div>`;
+    shs.innerHTML=`<div class="shn">بازبینی فاکتور ${confChip}</div>
+      ${errHtml}${thumbBar}${curWarn}${weakWarn}
       <div class="r" style="margin-bottom:8px">
         <input type="text" id="scnTt" value="${x(d.title)}" placeholder="بابت / نام فروشگاه" style="flex:1.65">
         <input type="text" id="scnDt" dir="ltr" style="text-align:center;flex:1" value="${x(d.dateText)}" placeholder="۱۴۰۴/۰۹/۱۲">
@@ -882,8 +946,8 @@ function openScan(reopen){
       </div>`;
     renderSum();
     if(l("scnTogBig"))l("scnTogBig").onclick=()=>{st.showBig=!st.showBig;draw()};
-    if(l("scnRot"))l("scnRot").onclick=()=>runOcr(st.file,(st.rot+90)%360,st.high);
-    if(l("scnHi"))l("scnHi").onclick=()=>runOcr(st.file,st.rot,!st.high);
+    if(l("scnRot"))l("scnRot").onclick=()=>runOcr(st.file,(st.rot+90)%360);
+    if(l("scnRetry"))l("scnRetry").onclick=()=>runOcr(st.file,st.rot);
     if(l("scnToT"))l("scnToT").onclick=()=>scaleDraft(0.1);
     if(l("scnDiv"))l("scnDiv").onclick=()=>scaleDraft(d.scaled?10:0.1);
     l("scnTt").oninput=e=>{d.title=e.target.value};
@@ -948,6 +1012,7 @@ function openScan(reopen){
       }});
     }
     if(l("scnTogRaw"))l("scnTogRaw").onclick=()=>{st.showRaw=!st.showRaw;draw()};
+    if(l("scnOpenRaw"))l("scnOpenRaw").onclick=()=>{st.showRaw=!0;draw()};
     if(l("scnRawTa"))l("scnRawTa").oninput=e=>{st.rawText=e.target.value};
     if(l("scnReP"))l("scnReP").onclick=()=>{let ta=l("scnRawTa");if(ta)st.rawText=ta.value;analyzeTxt()};
     l("scnApply").onclick=applyToForm;
@@ -956,11 +1021,11 @@ function openScan(reopen){
   };
   draw();
 }
-function openHelp(){C();let s=document.createElement("div");s.id="shb";s.innerHTML=`<div id="shs" style="max-height:92vh;overflow:auto"><div class="shn">📖 راهنمای استفاده از دونگ</div><div class="s" style="text-align:center;margin-bottom:4px">دونگ برای حساب‌کتاب هزینه‌های گروهی دوستان است؛ مراحل کار به ترتیب این‌هاست:</div><div class="hlp-sec">شروع کار</div><div class="hlp-step"><span class="hlp-n">۱</span><div><b>ساخت گروه</b><p>در صفحه‌ی اول، دکمه‌ی <i>«➕ ساخت گروه جدید»</i> را بزنید و اسم گروه را بنویسید (مثلاً سفر شمال). بار اول اسم خودتان را هم می‌پرسیم تا به‌عنوان اولین عضو گروه ثبت شود و لازم نباشد دوباره پیدایش کنید.</p></div></div><div class="hlp-step"><span class="hlp-n">۲</span><div><b>اضافه کردن اعضا</b><p>داخل گروه، دکمه‌ی <i>«👥 اعضا»</i> را بزنید و اسم بقیه را اضافه کنید. فقط سازنده‌ی گروه (ادمین) می‌تواند عضو اضافه کند. وقتی لیست کامل شد <i>«تایید نهایی اعضا»</i> را بزنید تا قفل شود؛ هر وقت لازم بود می‌توانید قفل را باز کنید.</p></div></div><div class="hlp-step"><span class="hlp-n">۳</span><div><b>دعوت دوستان</b><p>هر گروه یک «شناسه‌ی گروه» ۴ رقمی دارد که بالای صفحه‌ی گروه نوشته شده؛ روی آن بزنید تا کپی شود. یا از منوی <i>⋮</i> گزینه‌ی «ارسال دعوت به گروه» را بزنید. دوستانتان در صفحه‌ی اول <i>«🔑 ورود با کد دعوت»</i> را می‌زنند و شناسه را وارد می‌کنند.</p></div></div><div class="hlp-step"><span class="hlp-n">۴</span><div><b>انتخاب اسم خودتان</b><p>هر کس که وارد گروه می‌شود باید در بخش <i>«شما کدام عضو هستید؟»</i> اسم خودش را انتخاب کند. تا این کار انجام نشود فقط تماشاگر است و نمی‌تواند هزینه یا پرداخت ثبت کند. هر اسم را فقط یک نفر می‌تواند انتخاب کند.</p></div></div><div class="hlp-sec">ثبت و حساب‌کتاب</div><div class="hlp-step"><span class="hlp-n">۵</span><div><b>ثبت هزینه</b><p>دکمه‌ی شناور <i>«ثبت هزینه جدید»</i> پایین صفحه را بزنید و بابت، مبلغ، تاریخ، پرداخت‌کننده و سهم‌ها را مشخص کنید. سهم‌ها را می‌شود <i>مساوی</i> تقسیم کرد یا با <i>مبلغ دلخواه</i> برای هر نفر (با ماشین‌حساب داخلی که + − × ÷ ( ) و % دارد) وارد کرد. با دکمه‌ی <i>«اسکن فاکتور»</i> بالای همین صفحه هم می‌توانید از فاکتور یا رسید عکس بگیرید (یا متنش را بچسبانید) تا مبلغ، تاریخ و سهم اقلام خودکار پر شود.</p></div></div><div class="hlp-step"><span class="hlp-n">۶</span><div><b>هزینه‌ی چند نفره‌ی خصوصی</b><p>اگر همه‌ی اعضا را در سهم‌ها انتخاب نکنید (مثلاً ۳ نفر از ۱۰ نفر بیرون رفته‌اند)، آن هزینه فقط برای پرداخت‌کننده، ثبت‌کننده و کسانی که سهم دارند دیده می‌شود. بقیه نه خود هزینه را می‌بینند و نه اثرش را روی بدهی و طلب دیگران.</p></div></div><div class="hlp-step"><span class="hlp-n">۷</span><div><b>تسویه حساب</b><p>در تب <i>«تسویه حساب»</i> می‌بینید هر نفر بدهکار است یا بستانکار، و فهرستی از «پیشنهاد پرداخت» با کمترین تعداد انتقال. بعد از اینکه واقعاً پول را دادید، <i>«ثبت پرداخت»</i> را بزنید تا از حساب کم شود. برای پرداخت‌های دلخواه هم «+ ثبت پرداخت دلخواه» هست.</p></div></div><div class="hlp-step"><span class="hlp-n">۸</span><div><b>لیست هزینه‌ها</b><p>تب <i>«هزینه‌ها»</i> فقط هزینه‌هایی را نشان می‌دهد که خودتان در آن‌ها نقش دارید. روی هر مورد بزنید تا جزئیات و سهم هر نفر باز شود؛ ثبت‌کننده‌ی هزینه (یا ادمین) می‌تواند آن را ویرایش یا حذف کند.</p></div></div><div class="hlp-sec">امکانات بیشتر</div><div class="hlp-step"><span class="hlp-n">۹</span><div><b>تاریخچه و بازگرداندن</b><p>از منوی <i>⋮</i> بالای صفحه‌ی گروه، <i>«تاریخچه»</i> را بزنید تا ثبت، ویرایش و حذف‌ها را ببینید. هزینه‌ها و پرداخت‌های حذف‌شده تا ۷ روز می‌مانند و می‌توانید بازگردانی‌شان کنید.</p></div></div><div class="hlp-step"><span class="hlp-n">۱۰</span><div><b>خروجی تصویر</b><p>از منوی <i>⋮</i> گزینه‌ی <i>«خروجی تصویر»</i> را بزنید، هزینه‌های دلخواه را تیک بزنید و یک عکس از هزینه‌ها، سهم هر نفر و تسویه حساب بگیرید تا در گروه‌های چت بفرستید.</p></div></div><div class="hlp-step"><span class="hlp-n">۱۱</span><div><b>مدیریت گروه‌ها</b><p>در صفحه‌ی اول، روی <i>⋮</i> کنار هر گروه (یا نگه داشتن انگشت روی آن) گزینه‌های کپی شناسه، ارسال دعوت و حذف/ترک گروه را می‌دهد. ادمین با حذف گروه آن را برای همه پاک می‌کند؛ بقیه فقط از لیست خودشان خارج می‌شوند. دکمه‌ی ماه/خورشید کنار «راهنما» هم حالت شب و روز را عوض می‌کند.</p></div></div><button class="sb primary" id="sx">متوجه شدم</button></div>`;document.body.appendChild(s);try{history.pushState({sh:1},""),P=!0}catch{}s.onclick=m=>{m.target===s&&C()},l("sx").onclick=()=>C()}function Xt(t){C();let e=t==="n",n=document.createElement("div");n.id="shb",n.className="ct",n.innerHTML=`<div id="shs"><div class="shn">${e?"\u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647 \u062C\u062F\u06CC\u062F":"\u0648\u0631\u0648\u062F \u0628\u0627 \u06A9\u062F \u062F\u0639\u0648\u062A"}</div>${e?'<input type="text" id="gn" maxlength="40" placeholder="\u0646\u0627\u0645 \u06AF\u0631\u0648\u0647 (\u0645\u062B\u0644\u0627\u064B \u0633\u0641\u0631 \u0634\u0645\u0627\u0644)">'+('<input type="text" id="gme" maxlength="30" value="'+(Nm()||'').replace(/"/g,'&quot;')+'" placeholder="نام شما (مثلاً علی)"><div class="s" style="text-align:center;margin:-4px 2px 8px">نام شما به‌عنوان اولین عضو گروه اضافه می‌شود.</div>'):'<input type="text" id="jc" dir="ltr" inputmode="numeric" maxlength="4" placeholder="\u06A9\u062F \u06F4 \u0631\u0642\u0645\u06CC \u06AF\u0631\u0648\u0647" style="text-align:center;letter-spacing:4px;font-weight:700;font-size:17px">'}<button class="sb primary" id="${e?"g1":"g3"}">${e?"\u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647":"\u0648\u0631\u0648\u062F \u0628\u0647 \u06AF\u0631\u0648\u0647"}</button><div class="s err" id="${e?"e1":"e2"}" style="text-align:center"></div><button class="sb" id="sx">\u0627\u0646\u0635\u0631\u0627\u0641</button></div>`,document.body.appendChild(n);try{history.pushState({sh:1},""),P=!0}catch{}n.onclick=s=>{s.target===n&&C()},l("sx").onclick=()=>C();let o=l(e?"gn":"jc"),r=l(e?"g1":"g3");r.onclick=e?Ce:_e,o.onkeydown=s=>{s.key==="Enter"&&r.click()};{let gm=l("gme");gm&&(gm.onkeydown=s=>{s.key==="Enter"&&r.click()})}setTimeout(()=>o.focus(),80)}function Rt(t,e,n,o,r){let s=l("cfb");s&&s.remove();let i=document.createElement("div");i.id="cfb",i.innerHTML=`<div id="cfd"><div class="cfT">${t}</div><div class="s">${e}</div><div class="cfR"><button class="cfYes${r?" ok":""}" id="cfy">${n}</button><button class="cfNo" id="cfn">\u0628\u06CC\u062E\u06CC\u0627\u0644</button></div></div>`,document.body.appendChild(i),i.onclick=a=>{a.target===i&&i.remove()},l("cfn").onclick=()=>i.remove(),l("cfy").onclick=()=>{i.remove(),o()}}function C(t){let e=l("cfb");e&&e.remove();let n=l("shb");if(n&&n.remove(),P&&(P=!1,!t)){O++;try{history.back()}catch{O--}}}async function at(t){try{return await navigator.clipboard.writeText(t),!0}catch{try{let e=document.createElement("textarea");e.value=t,document.body.appendChild(e),e.select();let n=document.execCommand("copy");return e.remove(),n}catch{return!1}}}function Zt(t){C();let e=t.role==="admin",n=D[t.gid],o=n&&n.es?At(n.es):null,r=o&&o.vc,s=document.createElement("div");s.id="shb",s.innerHTML=`<div id="shs"><div class="shn">${x(t.name)}</div><button class="sb" id="so">\u0628\u0627\u0632 \u06A9\u0631\u062F\u0646 \u06AF\u0631\u0648\u0647</button>${r?`<button class="sb" id="sc">\u06A9\u067E\u06CC \u0634\u0646\u0627\u0633\u0647 \u06AF\u0631\u0648\u0647 (<bdi dir="ltr">${x(r)}</bdi>)</button>`:""}${r?'<button class="sb" id="si">\u0627\u0631\u0633\u0627\u0644 \u062F\u0639\u0648\u062A \u0628\u0647 \u06AF\u0631\u0648\u0647</button>':""}<button class="sb dn" id="sd">${e?"\u062D\u0630\u0641 \u06AF\u0631\u0648\u0647":"\u062A\u0631\u06A9 \u06AF\u0631\u0648\u0647"}</button><div class="s" style="text-align:center;margin-top:8px">${e?"\u0628\u0627 \u062D\u0630\u0641 \u06AF\u0631\u0648\u0647\u060C \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0622\u0646 \u0628\u0631\u0627\u06CC \u0647\u0645\u0647\u200C\u06CC \u0627\u0639\u0636\u0627 \u067E\u0627\u06A9 \u0645\u06CC\u200C\u0634\u0648\u062F.":"\u0641\u0642\u0637 \u0627\u0632 \u0644\u06CC\u0633\u062A \u06AF\u0631\u0648\u0647\u200C\u0647\u0627\u06CC \u0634\u0645\u0627 \u062D\u0630\u0641 \u0645\u06CC\u200C\u0634\u0648\u062F."}</div><button class="sb" id="sx">\u0627\u0646\u0635\u0631\u0627\u0641</button></div>`,document.body.appendChild(s);try{history.pushState({sh:1},""),P=!0}catch{}s.onclick=m=>{m.target===s&&C()},l("sx").onclick=()=>C(),l("so").onclick=()=>{let m=P;P=!1,s.remove(),m&&(G=!0),te(t)};let i=l("sc");i&&r&&(i.onclick=async()=>{let m=await at(r);i.textContent=m?"\u06A9\u067E\u06CC \u0634\u062F \u2713":"\u06A9\u067E\u06CC \u0645\u0645\u06A9\u0646 \u0646\u0634\u062F",setTimeout(()=>C(),700)});let a=l("si");a&&r&&(a.onclick=async()=>{let m="\u0628\u0647 \u06AF\u0631\u0648\u0647 \xAB"+(o&&o.name||t.name)+`\xBB \u062F\u0631 \u062F\u0648\u0646\u06AF \u0628\u067E\u06CC\u0648\u0646\u062F\u06CC\u062F.
+function openHelp(){C();let s=document.createElement("div");s.id="shb";s.innerHTML=`<div id="shs" style="max-height:92vh;overflow:auto"><div class="shn">📖 راهنمای استفاده از دونگ</div><div class="s" style="text-align:center;margin-bottom:4px">دونگ برای حساب‌کتاب هزینه‌های گروهی دوستان است؛ مراحل کار به ترتیب این‌هاست:</div><div class="hlp-sec">شروع کار</div><div class="hlp-step"><span class="hlp-n">۱</span><div><b>ساخت گروه</b><p>در صفحه‌ی اول، دکمه‌ی <i>«➕ ساخت گروه جدید»</i> را بزنید و اسم گروه را بنویسید (مثلاً سفر شمال). بار اول اسم خودتان را هم می‌پرسیم تا به‌عنوان اولین عضو گروه ثبت شود و لازم نباشد دوباره پیدایش کنید.</p></div></div><div class="hlp-step"><span class="hlp-n">۲</span><div><b>اضافه کردن اعضا</b><p>داخل گروه، دکمه‌ی <i>«👥 اعضا»</i> را بزنید و اسم بقیه را اضافه کنید. فقط سازنده‌ی گروه (ادمین) می‌تواند عضو اضافه کند. وقتی لیست کامل شد <i>«تایید نهایی اعضا»</i> را بزنید تا قفل شود؛ هر وقت لازم بود می‌توانید قفل را باز کنید.</p></div></div><div class="hlp-step"><span class="hlp-n">۳</span><div><b>دعوت دوستان</b><p>هر گروه یک «شناسه‌ی گروه» ۴ رقمی دارد که بالای صفحه‌ی گروه نوشته شده؛ روی آن بزنید تا کپی شود. یا از منوی <i>⋮</i> گزینه‌ی «ارسال دعوت به گروه» را بزنید. دوستانتان در صفحه‌ی اول <i>«🔑 ورود با کد دعوت»</i> را می‌زنند و شناسه را وارد می‌کنند.</p></div></div><div class="hlp-step"><span class="hlp-n">۴</span><div><b>انتخاب اسم خودتان</b><p>هر کس که وارد گروه می‌شود باید در بخش <i>«شما کدام عضو هستید؟»</i> اسم خودش را انتخاب کند. تا این کار انجام نشود فقط تماشاگر است و نمی‌تواند هزینه یا پرداخت ثبت کند. هر اسم را فقط یک نفر می‌تواند انتخاب کند.</p></div></div><div class="hlp-sec">ثبت و حساب‌کتاب</div><div class="hlp-step"><span class="hlp-n">۵</span><div><b>ثبت هزینه</b><p>دکمه‌ی شناور <i>«ثبت هزینه جدید»</i> پایین صفحه را بزنید و بابت، مبلغ، تاریخ، پرداخت‌کننده و سهم‌ها را مشخص کنید. سهم‌ها را می‌شود <i>مساوی</i> تقسیم کرد یا با <i>مبلغ دلخواه</i> برای هر نفر (با ماشین‌حساب داخلی که + − × ÷ ( ) و % دارد) وارد کرد. با دکمه‌ی <i>«اسکن فاکتور»</i> بالای همین صفحه هم می‌توانید از فاکتور یا رسید عکس بگیرید (یا متنش را بچسبانید) تا مبلغ، تاریخ و سهم اقلام خودکار پر شود.</p></div></div><div class="hlp-step"><span class="hlp-n">۶</span><div><b>هزینه‌ی چند نفره‌ی خصوصی</b><p>اگر همه‌ی اعضا را در سهم‌ها انتخاب نکنید (مثلاً ۳ نفر از ۱۰ نفر بیرون رفته‌اند)، آن هزینه فقط برای پرداخت‌کننده، ثبت‌کننده و کسانی که سهم دارند دیده می‌شود. بقیه نه خود هزینه را می‌بینند و نه اثرش را روی بدهی و طلب دیگران.</p></div></div><div class="hlp-step"><span class="hlp-n">۷</span><div><b>تسویه حساب</b><p>در تب <i>«تسویه حساب»</i> می‌بینید هر نفر بدهکار است یا بستانکار، و فهرستی از «پیشنهاد پرداخت» با کمترین تعداد انتقال. بعد از اینکه واقعاً پول را دادید، <i>«ثبت پرداخت»</i> را بزنید تا از حساب کم شود. برای پرداخت‌های دلخواه هم «+ ثبت پرداخت دلخواه» هست.</p></div></div><div class="hlp-step"><span class="hlp-n">۸</span><div><b>لیست هزینه‌ها</b><p>تب <i>«هزینه‌ها»</i> فقط هزینه‌هایی را نشان می‌دهد که خودتان در آن‌ها نقش دارید. روی هر مورد بزنید تا جزئیات و سهم هر نفر باز شود؛ ثبت‌کننده‌ی هزینه (یا ادمین) می‌تواند آن را ویرایش یا حذف کند.</p></div></div><div class="hlp-sec">امکانات بیشتر</div><div class="hlp-step"><span class="hlp-n">۹</span><div><b>تاریخچه و بازگرداندن</b><p>از منوی <i>⋮</i> بالای صفحه‌ی گروه، <i>«تاریخچه»</i> را بزنید تا ثبت، ویرایش و حذف‌ها را ببینید. هزینه‌ها و پرداخت‌های حذف‌شده تا ۷ روز می‌مانند و می‌توانید بازگردانی‌شان کنید.</p></div></div><div class="hlp-step"><span class="hlp-n">۱۰</span><div><b>خروجی تصویر</b><p>از منوی <i>⋮</i> گزینه‌ی <i>«خروجی تصویر»</i> را بزنید، هزینه‌های دلخواه را تیک بزنید و یک عکس از هزینه‌ها، سهم هر نفر و تسویه حساب بگیرید تا در گروه‌های چت بفرستید.</p></div></div><div class="hlp-step"><span class="hlp-n">۱۱</span><div><b>مدیریت گروه‌ها</b><p>در صفحه‌ی اول، روی <i>⋮</i> کنار هر گروه (یا نگه داشتن انگشت روی آن) گزینه‌های کپی شناسه، ارسال دعوت و حذف/ترک گروه را می‌دهد. ادمین با حذف گروه آن را برای همه پاک می‌کند؛ بقیه فقط از لیست خودشان خارج می‌شوند. دکمه‌ی ماه/خورشید کنار «راهنما» هم حالت شب و روز را عوض می‌کند.</p></div></div><button class="sb primary" id="sx">متوجه شدم</button></div>`;document.body.appendChild(s);try{history.pushState({sh:1},""),P=!0}catch{}s.onclick=m=>{m.target===s&&C()},l("sx").onclick=()=>C()}function Xt(t){C();let e=t==="n",n=document.createElement("div");n.id="shb",n.className="ct",n.innerHTML=`<div id="shs"><div class="shn">${e?"\u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647 \u062C\u062F\u06CC\u062F":"\u0648\u0631\u0648\u062F \u0628\u0627 \u06A9\u062F \u062F\u0639\u0648\u062A"}</div>${e?'<input type="text" id="gn" maxlength="40" placeholder="\u0646\u0627\u0645 \u06AF\u0631\u0648\u0647 (\u0645\u062B\u0644\u0627\u064B \u0633\u0641\u0631 \u0634\u0645\u0627\u0644)">'+(Nm()?'':'<input type="text" id="gme" maxlength="30" placeholder="نام شما (مثلاً علی)"><div class="s" style="text-align:center;margin:-4px 2px 8px">نام شما به‌عنوان اولین عضو گروه اضافه می‌شود.</div>'):'<input type="text" id="jc" dir="ltr" inputmode="numeric" maxlength="4" placeholder="\u06A9\u062F \u06F4 \u0631\u0642\u0645\u06CC \u06AF\u0631\u0648\u0647" style="text-align:center;letter-spacing:4px;font-weight:700;font-size:17px">'}<button class="sb primary" id="${e?"g1":"g3"}">${e?"\u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647":"\u0648\u0631\u0648\u062F \u0628\u0647 \u06AF\u0631\u0648\u0647"}</button><div class="s err" id="${e?"e1":"e2"}" style="text-align:center"></div><button class="sb" id="sx">\u0627\u0646\u0635\u0631\u0627\u0641</button></div>`,document.body.appendChild(n);try{history.pushState({sh:1},""),P=!0}catch{}n.onclick=s=>{s.target===n&&C()},l("sx").onclick=()=>C();let o=l(e?"gn":"jc"),r=l(e?"g1":"g3");r.onclick=e?Ce:_e,o.onkeydown=s=>{s.key==="Enter"&&r.click()};{let gm=l("gme");gm&&(gm.onkeydown=s=>{s.key==="Enter"&&r.click()})}setTimeout(()=>o.focus(),80)}function Rt(t,e,n,o,r){let s=l("cfb");s&&s.remove();let i=document.createElement("div");i.id="cfb",i.innerHTML=`<div id="cfd"><div class="cfT">${t}</div><div class="s">${e}</div><div class="cfR"><button class="cfYes${r?" ok":""}" id="cfy">${n}</button><button class="cfNo" id="cfn">\u0628\u06CC\u062E\u06CC\u0627\u0644</button></div></div>`,document.body.appendChild(i),i.onclick=a=>{a.target===i&&i.remove()},l("cfn").onclick=()=>i.remove(),l("cfy").onclick=()=>{i.remove(),o()}}function C(t){let e=l("cfb");e&&e.remove();let n=l("shb");if(n&&n.remove(),P&&(P=!1,!t)){O++;try{history.back()}catch{O--}}}async function at(t){try{return await navigator.clipboard.writeText(t),!0}catch{try{let e=document.createElement("textarea");e.value=t,document.body.appendChild(e),e.select();let n=document.execCommand("copy");return e.remove(),n}catch{return!1}}}function Zt(t){C();let e=t.role==="admin",n=D[t.gid],o=n&&n.es?At(n.es):null,r=o&&o.vc,s=document.createElement("div");s.id="shb",s.innerHTML=`<div id="shs"><div class="shn">${x(t.name)}</div><button class="sb" id="so">\u0628\u0627\u0632 \u06A9\u0631\u062F\u0646 \u06AF\u0631\u0648\u0647</button>${r?`<button class="sb" id="sc">\u06A9\u067E\u06CC \u0634\u0646\u0627\u0633\u0647 \u06AF\u0631\u0648\u0647 (<bdi dir="ltr">${x(r)}</bdi>)</button>`:""}${r?'<button class="sb" id="si">\u0627\u0631\u0633\u0627\u0644 \u062F\u0639\u0648\u062A \u0628\u0647 \u06AF\u0631\u0648\u0647</button>':""}<button class="sb dn" id="sd">${e?"\u062D\u0630\u0641 \u06AF\u0631\u0648\u0647":"\u062A\u0631\u06A9 \u06AF\u0631\u0648\u0647"}</button><div class="s" style="text-align:center;margin-top:8px">${e?"\u0628\u0627 \u062D\u0630\u0641 \u06AF\u0631\u0648\u0647\u060C \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0622\u0646 \u0628\u0631\u0627\u06CC \u0647\u0645\u0647\u200C\u06CC \u0627\u0639\u0636\u0627 \u067E\u0627\u06A9 \u0645\u06CC\u200C\u0634\u0648\u062F.":"\u0641\u0642\u0637 \u0627\u0632 \u0644\u06CC\u0633\u062A \u06AF\u0631\u0648\u0647\u200C\u0647\u0627\u06CC \u0634\u0645\u0627 \u062D\u0630\u0641 \u0645\u06CC\u200C\u0634\u0648\u062F."}</div><button class="sb" id="sx">\u0627\u0646\u0635\u0631\u0627\u0641</button></div>`,document.body.appendChild(s);try{history.pushState({sh:1},""),P=!0}catch{}s.onclick=m=>{m.target===s&&C()},l("sx").onclick=()=>C(),l("so").onclick=()=>{let m=P;P=!1,s.remove(),m&&(G=!0),te(t)};let i=l("sc");i&&r&&(i.onclick=async()=>{let m=await at(r);i.textContent=m?"\u06A9\u067E\u06CC \u0634\u062F \u2713":"\u06A9\u067E\u06CC \u0645\u0645\u06A9\u0646 \u0646\u0634\u062F",setTimeout(()=>C(),700)});let a=l("si");a&&r&&(a.onclick=async()=>{let m="\u0628\u0647 \u06AF\u0631\u0648\u0647 \xAB"+(o&&o.name||t.name)+`\xBB \u062F\u0631 \u062F\u0648\u0646\u06AF \u0628\u067E\u06CC\u0648\u0646\u062F\u06CC\u062F.
 \u06A9\u062F \u06AF\u0631\u0648\u0647: `+r+`
 `+location.href.split("#")[0];if(navigator.share)try{await navigator.share({text:m}),C();return}catch(d){if(d&&d.name==="AbortError")return}let c=await at(m);a.textContent=c?"\u0645\u062A\u0646 \u062F\u0639\u0648\u062A \u06A9\u067E\u06CC \u0634\u062F \u2713":"\u06A9\u067E\u06CC \u0645\u0645\u06A9\u0646 \u0646\u0634\u062F",setTimeout(()=>C(),900)}),l("sd").onclick=()=>Rt(e?"\u062D\u0630\u0641 \u06AF\u0631\u0648\u0647 \xAB"+x(t.name)+"\xBB\u061F":"\u062A\u0631\u06A9 \u06AF\u0631\u0648\u0647 \xAB"+x(t.name)+"\xBB\u061F",e?"\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u06AF\u0631\u0648\u0647 \u0628\u0631\u0627\u06CC \u0647\u0645\u0647\u200C\u06CC \u0627\u0639\u0636\u0627 \u067E\u0627\u06A9 \u0645\u06CC\u200C\u0634\u0648\u062F \u0648 \u0628\u0631\u06AF\u0634\u062A \u0646\u062F\u0627\u0631\u062F.":"\u0641\u0642\u0637 \u0627\u0632 \u0644\u06CC\u0633\u062A \u06AF\u0631\u0648\u0647\u200C\u0647\u0627\u06CC \u0634\u0645\u0627 \u062D\u0630\u0641 \u0645\u06CC\u200C\u0634\u0648\u062F.",e?"\u0622\u0631\u0647\u060C \u062D\u0630\u0641 \u06A9\u0646":"\u0622\u0631\u0647\u060C \u062A\u0631\u06A9 \u06A9\u0646",()=>{C(),e?ne(t):ee(t)})}function $e(){C();let t=ft(),e=H(),n=e.vc,o=e.name||k.name,r=document.createElement("div");r.id="shb",r.innerHTML=`<div id="shs"><div class="shn">${x(o)}</div>`+(n?`<button class="sb" id="mpc">\u06A9\u067E\u06CC \u0634\u0646\u0627\u0633\u0647 \u06AF\u0631\u0648\u0647 (<bdi dir="ltr">${x(n)}</bdi>)</button><button class="sb" id="mps">\u0627\u0631\u0633\u0627\u0644 \u062F\u0639\u0648\u062A \u0628\u0647 \u06AF\u0631\u0648\u0647</button>`:"")+`<button class="sb" id="mph">\u{1F558} \u062A\u0627\u0631\u06CC\u062E\u0686\u0647</button><button class="sb" id="mpi">\u{1F4F7} \u062E\u0631\u0648\u062C\u06CC \u062A\u0635\u0648\u06CC\u0631</button><button class="sb dn" id="mpd">${t?"\u062D\u0630\u0641 \u06AF\u0631\u0648\u0647":"\u062A\u0631\u06A9 \u06AF\u0631\u0648\u0647"}</button><div class="s" style="text-align:center;margin-top:8px">${t?"\u0628\u0627 \u062D\u0630\u0641 \u06AF\u0631\u0648\u0647\u060C \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0622\u0646 \u0628\u0631\u0627\u06CC \u0647\u0645\u0647\u200C\u06CC \u0627\u0639\u0636\u0627 \u067E\u0627\u06A9 \u0645\u06CC\u200C\u0634\u0648\u062F.":"\u0641\u0642\u0637 \u0627\u0632 \u0644\u06CC\u0633\u062A \u06AF\u0631\u0648\u0647\u200C\u0647\u0627\u06CC \u0634\u0645\u0627 \u062D\u0630\u0641 \u0645\u06CC\u200C\u0634\u0648\u062F."}</div><button class="sb" id="sx">\u0627\u0646\u0635\u0631\u0627\u0641</button></div>`,document.body.appendChild(r);try{history.pushState({sh:1},""),P=!0}catch{}r.onclick=a=>{a.target===r&&C()},l("sx").onclick=()=>C(),l("mph").onclick=Fe,l("mpi").onclick=he;let s=l("mpc");s&&n&&(s.onclick=async()=>{let a=await at(n);s.textContent=a?"\u06A9\u067E\u06CC \u0634\u062F \u2713":"\u06A9\u067E\u06CC \u0645\u0645\u06A9\u0646 \u0646\u0634\u062F",setTimeout(()=>C(),700)});let i=l("mps");i&&n&&(i.onclick=async()=>{let a="\u0628\u0647 \u06AF\u0631\u0648\u0647 \xAB"+o+`\xBB \u062F\u0631 \u062F\u0648\u0646\u06AF \u0628\u067E\u06CC\u0648\u0646\u062F\u06CC\u062F.
 \u06A9\u062F \u06AF\u0631\u0648\u0647: `+n+`
-`+location.href.split("#")[0];if(navigator.share)try{await navigator.share({text:a}),C();return}catch(c){if(c&&c.name==="AbortError")return}let m=await at(a);i.textContent=m?"\u0645\u062A\u0646 \u062F\u0639\u0648\u062A \u06A9\u067E\u06CC \u0634\u062F \u2713":"\u06A9\u067E\u06CC \u0645\u0645\u06A9\u0646 \u0646\u0634\u062F",setTimeout(()=>C(),900)}),l("mpd").onclick=()=>Rt(t?"\u062D\u0630\u0641 \u06AF\u0631\u0648\u0647 \xAB"+x(o)+"\xBB\u061F":"\u062A\u0631\u06A9 \u06AF\u0631\u0648\u0647 \xAB"+x(o)+"\xBB\u061F",t?"\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u06AF\u0631\u0648\u0647 \u0628\u0631\u0627\u06CC \u0647\u0645\u0647\u200C\u06CC \u0627\u0639\u0636\u0627 \u067E\u0627\u06A9 \u0645\u06CC\u200C\u0634\u0648\u062F \u0648 \u0628\u0631\u06AF\u0634\u062A \u0646\u062F\u0627\u0631\u062F.":"\u0641\u0642\u0637 \u0627\u0632 \u0644\u06CC\u0633\u062A \u06AF\u0631\u0648\u0647\u200C\u0647\u0627\u06CC \u0634\u0645\u0627 \u062D\u0630\u0641 \u0645\u06CC\u200C\u0634\u0648\u062F.",t?"\u0622\u0631\u0647\u060C \u062D\u0630\u0641 \u06A9\u0646":"\u0622\u0631\u0647\u060C \u062A\u0631\u06A9 \u06A9\u0646",()=>{C(),t?ne():ee()})}let Q=!1,V=(t,e,n)=>{let o=l(t);o&&(o.disabled=e,n&&(o.textContent=n))};async function Ce(){if(Q)return;let t=l("gn").value.trim(),e=l("e1");if(e.style.color="",e.textContent="",!t){e.textContent="\u0646\u0627\u0645 \u06AF\u0631\u0648\u0647 \u0631\u0627 \u0628\u0646\u0648\u06CC\u0633\u06CC\u062F.";return}let nm=(l("gme")?l("gme").value.trim():"")||Nm();if(!nm){e.textContent="نام خودتان را بنویسید.";return}Q=!0,V("g1",!0,"\u062F\u0631 \u062D\u0627\u0644 \u0633\u0627\u062E\u062A\u2026"),e.style.color="var(--mut)",e.textContent="\u062F\u0631 \u062D\u0627\u0644 \u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647\u060C \u0686\u0646\u062F \u0644\u062D\u0638\u0647 \u0635\u0628\u0631 \u06A9\u0646\u06CC\u062F\u2026";try{let n=I(),o=await Le();await E.doc("codes/"+o).set({gid:n}),await E.collection("gx_"+n).add({t:"meta",name:t,vc:o,owner:W,at:Date.now()});let pid=I(),nw=Date.now();await Mt().add({t:"joined",v:2,id:I(),gid:n,role:"admin",name:t,me:pid,at:nw});await E.doc("gx_"+n+"/"+pid).set({t:"person",id:pid,name:nm,at:nw}).catch(()=>{});await E.doc("gx_"+n+"/claim_"+pid).set({t:"claim",pid:pid,by:W,at:nw}).catch(()=>{});try{localStorage.setItem("dong_name",nm)}catch{}C()}catch{e.style.color="",e.textContent="\u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647 \u0645\u0645\u06A9\u0646 \u0646\u0634\u062F (\u062F\u0633\u062A\u0631\u0633\u06CC \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0644\u0627\u0632\u0645 \u0627\u0633\u062A)."}Q=!1,V("g1",!1,"\u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647")}async function _e(){if(Q)return;let t=l("e2");t.style.color="",t.textContent="";let e=dt(l("jc").value).replace(/\D/g,"");if(e.length!==4){t.textContent="\u06A9\u062F \u0628\u0627\u06CC\u062F \u06F4 \u0631\u0642\u0645 \u0628\u0627\u0634\u062F.";return}Q=!0,V("g3",!0,"\u2026");try{let n=await E.doc("codes/"+e).get();if(!n.exists)throw"bad";let o=n.data().gid;if(_t().some(i=>i.gid===o))throw"dup";let r=await E.collection("gx_"+o).get();if(r.empty)throw"bad";let s=r.docs.map(i=>i.data()).find(i=>i.t==="meta");await Mt().add({t:"joined",v:2,id:I(),gid:o,role:"member",name:s?s.name:"\u06AF\u0631\u0648\u0647",at:Date.now()}),C()}catch(n){t.textContent=n==="dup"?"\u0642\u0628\u0644\u0627\u064B \u0639\u0636\u0648 \u0627\u06CC\u0646 \u06AF\u0631\u0648\u0647 \u0647\u0633\u062A\u06CC\u062F.":n==="bad"?"\u06A9\u062F \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.":"\u0648\u0631\u0648\u062F \u0645\u0645\u06A9\u0646 \u0646\u0634\u062F."}Q=!1,V("g3",!1,"\u0648\u0631\u0648\u062F \u0628\u0647 \u06AF\u0631\u0648\u0647")}function te(t){if(Te(),!G)try{history.pushState({g:1},""),G=!0}catch{}let e={pid:t._d,name:t.name,gid:t.gid,role:t.role,entries:[]};k=e,f={payer:"",sel:{},mode:"equal",cust:{},ex:{},car:{},edit:null,cl:0,auto:null,open:null},Ne(),ut=E.collection("gx_"+t.gid).onSnapshot(n=>{k===e&&(e.entries=n.docs.map(o=>({...o.data(),_d:o.id,_pending:o.pending?1:0})),J())},()=>{})}let ft=()=>k&&k.role==="admin",H=()=>{let t=new Set(k.entries.map(o=>o.id)),e=A.filter(o=>o.gid===k.gid&&!t.has(o.data.id)).map(o=>({...o.data,_pending:1})),n=At(k.entries.concat(e));return n.name=n.name||k.name,n},ht=()=>{if(!k)return!1;let t=_.find(e=>e._d===k.pid)||{};return!!t.me&&H().people.some(e=>e.id===t.me)};async function gt(t){if((t.t==="exp"||t.t==="pay")&&!ht())throw"nomember";if(t.t==="pay"&&!t.by){let o=_.find(r=>r._d===k.pid);o&&o.me&&(t.by=o.me)}t.at=Date.now(),t.id||(t.id=I());let e="gx_"+k.gid+"/"+t.id,n=()=>{A.push({path:e,gid:k.gid,data:t}),Lt(),Tt(),J()};try{await Qt(E.doc(e).set(t),7e3)}catch(o){if(Vt(o))n();else throw o}}async function Ae(t){if(E.isRemote&&E.wipeRemote)try{await E.wipeRemote(t);return}catch{}let e=await E.collection("gx_"+t).get(),n=[];e.docs.forEach(r=>{let s=r.data();s.t==="meta"&&n.push(s.vc,s.ac)}),await Promise.all([...e.docs.map(r=>E.doc("gx_"+t+"/"+r.id).delete()),...n.filter(Boolean).map(r=>E.doc("codes/"+r).delete())]);let o=await E.collection("gm_"+t).get();await Promise.all(o.docs.map(r=>E.doc("gm_"+t+"/"+r.id).delete()))}async function ee(t){let e=t||k,n=e.pid||e._d;try{let o=_.find(r=>r._d===n)||{};o.me&&await E.doc("gx_"+e.gid+"/claim_"+o.me).delete().catch(()=>{}),await E.doc(ot()+"/"+n).delete()}catch{}oe()}async function ne(t){let e=t||k;try{await Ae(e.gid),await E.doc(ot()+"/"+(e.pid||e._d)).delete()}catch{}oe()}function oe(){B==="group"?pt():B==="home"&&(jt(),mt())}let He='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',je='<button id="fab" aria-label="\u062B\u0628\u062A \u0647\u0632\u06CC\u0646\u0647 \u062C\u062F\u06CC\u062F"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>\u062B\u0628\u062A \u0647\u0632\u06CC\u0646\u0647 \u062C\u062F\u06CC\u062F</button>',Re=`<div id="kp" style="display:none"><div class="kh"><span id="kpn" class="s"></span><button type="button" class="kp-close" data-k="ok" aria-label="\u0628\u0633\u062A\u0646">\u062A\u0627\u06CC\u06CC\u062F \u2304</button></div><div class="kg">
+`+location.href.split("#")[0];if(navigator.share)try{await navigator.share({text:a}),C();return}catch(c){if(c&&c.name==="AbortError")return}let m=await at(a);i.textContent=m?"\u0645\u062A\u0646 \u062F\u0639\u0648\u062A \u06A9\u067E\u06CC \u0634\u062F \u2713":"\u06A9\u067E\u06CC \u0645\u0645\u06A9\u0646 \u0646\u0634\u062F",setTimeout(()=>C(),900)}),l("mpd").onclick=()=>Rt(t?"\u062D\u0630\u0641 \u06AF\u0631\u0648\u0647 \xAB"+x(o)+"\xBB\u061F":"\u062A\u0631\u06A9 \u06AF\u0631\u0648\u0647 \xAB"+x(o)+"\xBB\u061F",t?"\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u06AF\u0631\u0648\u0647 \u0628\u0631\u0627\u06CC \u0647\u0645\u0647\u200C\u06CC \u0627\u0639\u0636\u0627 \u067E\u0627\u06A9 \u0645\u06CC\u200C\u0634\u0648\u062F \u0648 \u0628\u0631\u06AF\u0634\u062A \u0646\u062F\u0627\u0631\u062F.":"\u0641\u0642\u0637 \u0627\u0632 \u0644\u06CC\u0633\u062A \u06AF\u0631\u0648\u0647\u200C\u0647\u0627\u06CC \u0634\u0645\u0627 \u062D\u0630\u0641 \u0645\u06CC\u200C\u0634\u0648\u062F.",t?"\u0622\u0631\u0647\u060C \u062D\u0630\u0641 \u06A9\u0646":"\u0622\u0631\u0647\u060C \u062A\u0631\u06A9 \u06A9\u0646",()=>{C(),t?ne():ee()})}let Q=!1,V=(t,e,n)=>{let o=l(t);o&&(o.disabled=e,n&&(o.textContent=n))};async function Ce(){if(Q)return;let t=l("gn").value.trim(),e=l("e1");if(e.style.color="",e.textContent="",!t){e.textContent="\u0646\u0627\u0645 \u06AF\u0631\u0648\u0647 \u0631\u0627 \u0628\u0646\u0648\u06CC\u0633\u06CC\u062F.";return}let nm=Nm()||(l("gme")?l("gme").value.trim():"");if(!nm){e.textContent="نام خودتان را بنویسید.";return}Q=!0,V("g1",!0,"\u062F\u0631 \u062D\u0627\u0644 \u0633\u0627\u062E\u062A\u2026"),e.style.color="var(--mut)",e.textContent="\u062F\u0631 \u062D\u0627\u0644 \u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647\u060C \u0686\u0646\u062F \u0644\u062D\u0638\u0647 \u0635\u0628\u0631 \u06A9\u0646\u06CC\u062F\u2026";try{let n=I(),o=await Le();await E.doc("codes/"+o).set({gid:n}),await E.collection("gx_"+n).add({t:"meta",name:t,vc:o,owner:W,at:Date.now()});let pid=I(),nw=Date.now();await Mt().add({t:"joined",v:2,id:I(),gid:n,role:"admin",name:t,me:pid,at:nw});await E.doc("gx_"+n+"/"+pid).set({t:"person",id:pid,name:nm,at:nw}).catch(()=>{});await E.doc("gx_"+n+"/claim_"+pid).set({t:"claim",pid:pid,by:W,at:nw}).catch(()=>{});try{localStorage.setItem("dong_name",nm)}catch{}C()}catch{e.style.color="",e.textContent="\u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647 \u0645\u0645\u06A9\u0646 \u0646\u0634\u062F (\u062F\u0633\u062A\u0631\u0633\u06CC \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0644\u0627\u0632\u0645 \u0627\u0633\u062A)."}Q=!1,V("g1",!1,"\u0633\u0627\u062E\u062A \u06AF\u0631\u0648\u0647")}async function _e(){if(Q)return;let t=l("e2");t.style.color="",t.textContent="";let e=dt(l("jc").value).replace(/\D/g,"");if(e.length!==4){t.textContent="\u06A9\u062F \u0628\u0627\u06CC\u062F \u06F4 \u0631\u0642\u0645 \u0628\u0627\u0634\u062F.";return}Q=!0,V("g3",!0,"\u2026");try{let n=await E.doc("codes/"+e).get();if(!n.exists)throw"bad";let o=n.data().gid;if(_t().some(i=>i.gid===o))throw"dup";let r=await E.collection("gx_"+o).get();if(r.empty)throw"bad";let s=r.docs.map(i=>i.data()).find(i=>i.t==="meta");await Mt().add({t:"joined",v:2,id:I(),gid:o,role:"member",name:s?s.name:"\u06AF\u0631\u0648\u0647",at:Date.now()}),C()}catch(n){t.textContent=n==="dup"?"\u0642\u0628\u0644\u0627\u064B \u0639\u0636\u0648 \u0627\u06CC\u0646 \u06AF\u0631\u0648\u0647 \u0647\u0633\u062A\u06CC\u062F.":n==="bad"?"\u06A9\u062F \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.":"\u0648\u0631\u0648\u062F \u0645\u0645\u06A9\u0646 \u0646\u0634\u062F."}Q=!1,V("g3",!1,"\u0648\u0631\u0648\u062F \u0628\u0647 \u06AF\u0631\u0648\u0647")}function te(t){if(Te(),!G)try{history.pushState({g:1},""),G=!0}catch{}let e={pid:t._d,name:t.name,gid:t.gid,role:t.role,entries:[]};k=e,f={payer:"",sel:{},mode:"equal",cust:{},ex:{},car:{},edit:null,cl:0,auto:null,open:null},Ne(),ut=E.collection("gx_"+t.gid).onSnapshot(n=>{k===e&&(e.entries=n.docs.map(o=>({...o.data(),_d:o.id,_pending:o.pending?1:0})),J())},()=>{})}let ft=()=>k&&k.role==="admin",H=()=>{let t=new Set(k.entries.map(o=>o.id)),e=A.filter(o=>o.gid===k.gid&&!t.has(o.data.id)).map(o=>({...o.data,_pending:1})),n=At(k.entries.concat(e));return n.name=n.name||k.name,n},ht=()=>{if(!k)return!1;let t=_.find(e=>e._d===k.pid)||{};return!!t.me&&H().people.some(e=>e.id===t.me)};async function gt(t){if((t.t==="exp"||t.t==="pay")&&!ht())throw"nomember";if(t.t==="pay"&&!t.by){let o=_.find(r=>r._d===k.pid);o&&o.me&&(t.by=o.me)}t.at=Date.now(),t.id||(t.id=I());let e="gx_"+k.gid+"/"+t.id,n=()=>{A.push({path:e,gid:k.gid,data:t}),Lt(),Tt(),J()};try{await Qt(E.doc(e).set(t),7e3)}catch(o){if(Vt(o))n();else throw o}}async function Ae(t){if(E.isRemote&&E.wipeRemote)try{await E.wipeRemote(t);return}catch{}let e=await E.collection("gx_"+t).get(),n=[];e.docs.forEach(r=>{let s=r.data();s.t==="meta"&&n.push(s.vc,s.ac)}),await Promise.all([...e.docs.map(r=>E.doc("gx_"+t+"/"+r.id).delete()),...n.filter(Boolean).map(r=>E.doc("codes/"+r).delete())]);let o=await E.collection("gm_"+t).get();await Promise.all(o.docs.map(r=>E.doc("gm_"+t+"/"+r.id).delete()))}async function ee(t){let e=t||k,n=e.pid||e._d;try{let o=_.find(r=>r._d===n)||{};o.me&&await E.doc("gx_"+e.gid+"/claim_"+o.me).delete().catch(()=>{}),await E.doc(ot()+"/"+n).delete()}catch{}oe()}async function ne(t){let e=t||k;try{await Ae(e.gid),await E.doc(ot()+"/"+(e.pid||e._d)).delete()}catch{}oe()}function oe(){B==="group"?pt():B==="home"&&(jt(),mt())}let He='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',je='<button id="fab" aria-label="\u062B\u0628\u062A \u0647\u0632\u06CC\u0646\u0647 \u062C\u062F\u06CC\u062F"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>\u062B\u0628\u062A \u0647\u0632\u06CC\u0646\u0647 \u062C\u062F\u06CC\u062F</button>',Re=`<div id="kp" style="display:none"><div class="kh"><span id="kpn" class="s"></span><button type="button" class="kp-close" data-k="ok" aria-label="\u0628\u0633\u062A\u0646">\u062A\u0627\u06CC\u06CC\u062F \u2304</button></div><div class="kg">
 <button class="cc" data-k="c">C</button><button data-k="(">(</button><button data-k=")">)</button><button data-k="b" aria-label="delete"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M13 9.5l5 5M18 9.5l-5 5"/></svg></button>
 <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="o" data-k="/">\xF7</button>
 <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="o" data-k="*">\xD7</button>
