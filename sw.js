@@ -1,5 +1,5 @@
 // نسخه کش را با هر تغییر در آیکن/منیفست/صفحه بالا ببرید تا کش قدیمی پاک شود
-const CACHE = "dong-app-v1";
+const CACHE = "dong-app-v2";
 const FILES = [
   "./",
   "./index.html",
@@ -19,8 +19,8 @@ self.addEventListener("install", (event) => {
     caches
       .open(CACHE)
       .then(async (cache) => {
-        await Promise.allSettled(
-          FILES.map((file) => cache.add(new Request(file, { cache: "reload" }))),
+        await Promise.all(
+          FILES.map((file) => cache.add(new Request(file, { cache: "reload" })).catch(() => {})),
         );
         const shell = (await cache.match("./index.html", MATCH_OPTIONS)) || (await cache.match("./", MATCH_OPTIONS));
         if (!shell) throw new Error("Dong app shell could not be cached");
