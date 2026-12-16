@@ -18,13 +18,14 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then(async (cache) => {
-        await Promise.all(
-          FILES.map((file) => cache.add(new Request(file, { cache: "reload" })).catch(() => {})),
-        );
-        const shell = (await cache.match("./index.html", MATCH_OPTIONS)) || (await cache.match("./", MATCH_OPTIONS));
-        if (!shell) throw new Error("Dong app shell could not be cached");
-      })
+      // اصلاح نصب: قبلاً اگر شلِ اپ روی شبکهٔ ضعیف کش نمی‌شد، throw کل
+      // سرویس‌ورکر را از کار می‌انداخت و کروم سایت را «قابل نصب» نمی‌دانست.
+      // حالا هیچ فایلی نمی‌تواند نصب سرویس‌ورکر را fail کند.
+      .then((cache) =>
+        Promise.allSettled(
+          FILES.map((file) => cache.add(new Request(file, { cache: "reload" }))),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });
