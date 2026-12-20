@@ -169,13 +169,17 @@ export function RenameGroupSheet({
 export function ManageMemberSheet({
   state,
   person,
+  claimed,
   onRename,
+  onRequestRelease,
   onRequestRemove,
   onClose,
 }: {
   state: GroupState;
   person: PersonDoc;
+  claimed: boolean;
   onRename: (name: string) => Promise<void>;
+  onRequestRelease: () => void;
   onRequestRemove: () => void;
   onClose: () => void;
 }) {
@@ -232,6 +236,18 @@ export function ManageMemberSheet({
           ذخیره نام
         </button>
       </form>
+
+      {claimed && (
+        <>
+          <button className="sb" id="dgReleasePerson" type="button" disabled={busy} onClick={onRequestRelease}>
+            🔓 آزاد کردن نام این عضو
+          </button>
+          <p className="s dg-note">
+            این نام فعلاً به یک دستگاه وصل است. اگر صاحب نام گوشی‌اش را عوض کرده یا اطلاعات مرورگرش
+            پاک شده، نام را آزاد کنید تا دوباره بتواند انتخابش کند.
+          </p>
+        </>
+      )}
 
       <button
         className="sb dn"

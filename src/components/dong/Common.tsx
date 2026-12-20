@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { formatMoney } from "@/lib/dong/format";
+import { useBackEntry } from "./useBackEntry";
 
 export function ChevronDownIcon() {
   return (
@@ -153,6 +154,9 @@ export function Sheet({
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
 
+  // دکمهٔ بک گوشی فقط همین پنجره را می‌بندد
+  useBackEntry(true, onClose);
+
   useEffect(() => {
     closeRef.current = onClose;
   }, [onClose]);
@@ -221,6 +225,10 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  useBackEntry(true, () => {
+    if (!busy) onClose();
+  });
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !busy) {

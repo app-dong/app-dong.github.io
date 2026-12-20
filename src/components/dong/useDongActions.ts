@@ -199,6 +199,13 @@ export function useDongActions(uid: string, refreshMany: RefreshMany, enqueueOut
       await refreshMany([ownCollection, collection]);
     }
 
+    /** آزاد کردن نام یک عضو توسط ادمین تا دوباره قابل انتخاب شود (مثلاً بعد از تعویض گوشی) */
+    async function releaseMember(gid: string, personId: string) {
+      const collection = groupCollection(gid);
+      await deleteDocument(collection, `claim_${personId}`);
+      await refreshMany([collection]);
+    }
+
     async function ensureClaim(gid: string, personId: string) {
       await setDocument(groupCollection(gid), `claim_${personId}`, {
         t: "claim",
@@ -438,6 +445,7 @@ export function useDongActions(uid: string, refreshMany: RefreshMany, enqueueOut
       createGroup,
       joinGroup,
       claimMember,
+      releaseMember,
       ensureClaim,
       addPerson,
       updatePerson,

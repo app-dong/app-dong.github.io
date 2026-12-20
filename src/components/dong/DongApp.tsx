@@ -23,6 +23,7 @@ import {
   FriendsSheet,
   GroupsGearSheet,
   HelpSheet,
+  IdentityRecoverySheet,
   InstallGuideSheet,
   NotificationsSheet,
   PaymentReviewSheet,
@@ -34,6 +35,7 @@ import { GroupContextSheet, RenameGroupSheet } from "./GroupSheets";
 import { GroupsView } from "./GroupsView";
 import { GroupView } from "./GroupView";
 import { HomeView, type GroupSummary } from "./HomeView";
+import { useBackEntry } from "./useBackEntry";
 import { useDongActions } from "./useDongActions";
 import { useDongData } from "./useDongData";
 import { useFriends } from "./useFriends";
@@ -71,6 +73,7 @@ export default function DongApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gearOpen, setGearOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [shareSheet, setShareSheet] = useState<{ name?: string; code?: string } | null>(null);
@@ -84,6 +87,12 @@ export default function DongApp() {
 
   const cleanedGroups = useRef(new Set<string>());
   const autoShownRequests = useRef(new Set<string>());
+
+  // دکمهٔ بک گوشی: داخل گروه ← فهرست گروه‌ها ← صفحهٔ اصلی ← خروج از برنامه
+  useBackEntry(view === "groups" || (view === "group" && returnView === "groups"), () =>
+    setView("main"),
+  );
+  useBackEntry(view === "group", () => setView(returnView));
 
   const notify = useCallback((text: string) => {
     setToast({ id: Date.now(), text });
@@ -491,9 +500,15 @@ export default function DongApp() {
             setSettingsOpen(false);
             setShareSheet({});
           }}
+          onOpenRecovery={() => {
+            setSettingsOpen(false);
+            setRecoveryOpen(true);
+          }}
           onClose={() => setSettingsOpen(false)}
         />
       )}
+
+      {recoveryOpen && <IdentityRecoverySheet onClose={() => setRecoveryOpen(false)} />}
 
       {installGuideOpen && <InstallGuideSheet onClose={() => setInstallGuideOpen(false)} />}
 

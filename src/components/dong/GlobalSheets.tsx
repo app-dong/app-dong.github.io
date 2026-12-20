@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { QRCodeCanvas } from "qrcode.react";
+import { getUserId, isValidUserId, restoreUserId } from "@/lib/dong/client";
 import {
   cleanName,
   errorMessage,
@@ -377,6 +378,116 @@ export function FriendsSheet({
   );
 }
 
+export function IdentityRecoverySheet({ onClose }: { onClose: () => void }) {
+  const [code, setCode] = useState("");
+  const [revealed, setRevealed] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [myCode, setMyCode] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMyCode(getUserId()), 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const pretty = myCode.replace(/(.{4})/g, "$1 ").trim();
+
+  async function copyMine() {
+    try {
+      await navigator.clipboard.writeText(myCode);
+      setNotice("کد بازیابی کپی شد. آن را جای امنی نگه دارید.");
+    } catch {
+      setRevealed(true);
+      setNotice("کپی خودکار ممکن نشد؛ کد را انتخاب و کپی کنید.");
+    }
+  }
+
+  function submitRestore() {
+    setError("");
+    const normalized = code.replace(/[\s\-_]/g, "").toLowerCase();
+    if (!isValidUserId(normalized)) {
+      setError("کد بازیابی معتبر نیست. باید ۳۲ کاراکتر (عدد و حروف a تا f) باشد.");
+      return;
+    }
+    if (normalized === myCode) {
+      setError("این همان هویت فعلی همین دستگاه است.");
+      return;
+    }
+    setConfirming(true);
+  }
+
+  function doRestore() {
+    if (restoreUserId(code)) window.location.reload();
+  }
+
+  return (
+    <Sheet title="هویت و بازیابی" onClose={onClose}>
+      <p className="s dg-note" style={{ marginTop: 0 }}>
+        نام‌هایی که در گروه‌ها انتخاب می‌کنید به «هویت این دستگاه» وصل می‌شوند. اگر گوشی‌تان را عوض
+        کنید یا اطلاعات مرورگر پاک شود، با وارد کردن همین کد در دستگاه جدید، همهٔ گروه‌ها و نام‌های
+        انتخاب‌شده‌تان برمی‌گردد.
+      </p>
+
+      <div className="lab">کد بازیابی این دستگاه</div>
+      <div
+        dir="ltr"
+        className="scn-pw"
+        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8, userSelect: "all", wordBreak: "break-all" }}
+      >
+        <span>{revealed ? pretty : "•••• •••• •••• •••• •••• •••• •••• ••••"}</span>
+      </div>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button type="button" className="sb" style={{ marginTop: 0, flex: 1 }} onClick={() => setRevealed((v) => !v)}>
+          {revealed ? "پنهان کردن" : "نمایش کد"}
+        </button>
+        <button type="button" className="sb primary" style={{ marginTop: 0, flex: 1 }} onClick={copyMine} disabled={!myCode}>
+          کپی کد
+        </button>
+      </div>
+      <p className="s dg-note">این کد مثل رمز عبور است؛ آن را برای کسی نفرستید و فقط برای خودتان نگه دارید.</p>
+      {notice && <p className="s dg-note" style={{ color: "var(--ok)" }}>{notice}</p>}
+
+      <div className="lab" style={{ marginTop: 14 }}>بازیابی در دستگاه جدید</div>
+      {confirming ? (
+        <>
+          <p className="s dg-note">
+            با این کار هویتِ همین دستگاه با هویت واردشده جایگزین می‌شود و صفحه دوباره بارگذاری
+            می‌شود. ادامه می‌دهید؟
+          </p>
+          <button type="button" className="sb primary" onClick={doRestore}>
+            بله، بازیابی کن
+          </button>
+          <button type="button" className="sb" onClick={() => setConfirming(false)}>
+            انصراف
+          </button>
+        </>
+      ) : (
+        <>
+          <input
+            type="text"
+            className="scn-pw"
+            dir="ltr"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="کد بازیابی را اینجا بچسبانید"
+            autoComplete="off"
+            style={{ marginBottom: 8 }}
+          />
+          <button type="button" className="sb primary" onClick={submitRestore} disabled={!code.trim()}>
+            بازیابی هویت
+          </button>
+        </>
+      )}
+      <div className="s err" style={{ textAlign: "center" }}>{error}</div>
+
+      <button type="button" className="sb" id="sx" onClick={onClose}>
+        بستن
+      </button>
+    </Sheet>
+  );
+}
+
 export function SettingsSheet({
   theme,
   onThemeChange,
@@ -384,6 +495,7 @@ export function SettingsSheet({
   installAvailable,
   installed,
   onShareApp,
+  onOpenRecovery,
   onClose,
 }: {
   theme: ThemeMode;
@@ -392,6 +504,7 @@ export function SettingsSheet({
   installAvailable: boolean;
   installed: boolean;
   onShareApp: () => void;
+  onOpenRecovery: () => void;
   onClose: () => void;
 }) {
   const options: Array<[ThemeMode, string, string]> = [
@@ -441,6 +554,9 @@ export function SettingsSheet({
             : "اگر دکمهٔ نصب فعال نبود، از منوی مرورگر گزینهٔ «نصب برنامه» را انتخاب کنید."}
       </p>
 
+      <button type="button" className="sb" id="dgSettingsRecovery" onClick={onOpenRecovery}>
+        🔑 هویت و بازیابی (تعویض گوشی)
+      </button>
       <button type="button" className="sb" id="dgSettingsShare" onClick={onShareApp}>
         اشتراک‌گذاری دونگ
       </button>
@@ -531,7 +647,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
         ],
         [
           "ویرایش نام و اعضای گروه",
-          "ادمین از منوی سه‌نقطهٔ داخل گروه یا کنار آن در فهرست، گزینهٔ «ویرایش نام گروه» را دارد. برای تغییر فهرست اعضا، دکمهٔ «اعضا» را بزنید و اگر قفل است آن را باز کنید.",
+          "ادمین از منوی سه‌نقطهٔ داخل گروه یا کنار آن در فهرست، گزینهٔ «ویرایش نام گروه» را دارد. برای تغییر فهرست اعضا، دکمهٔ «اعضا» را بزنید و روی «ویرایش» بزنید. در همان حالت با زدن روی نام هر عضو می‌توانید او را ویرایش، حذف یا (اگر گوشی‌اش عوض شده) «آزاد» کنید تا دوباره بتواند نام خودش را انتخاب کند.",
         ],
         [
           "دوستان من",

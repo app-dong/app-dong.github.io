@@ -17,6 +17,7 @@ import { computeScanSplit } from "@/lib/dong/receipt";
 import type { ExpenseDoc, GroupState, ScanDraft } from "@/lib/dong/types";
 import { BackIcon, PlusSmallIcon, ScanFrameIcon } from "./Common";
 import { ReceiptScannerSheet } from "./ReceiptScannerSheet";
+import { useBackEntry } from "./useBackEntry";
 import type { ExpenseInput } from "./useDongActions";
 
 export function ExpenseFormView({
@@ -71,6 +72,10 @@ export function ExpenseFormView({
 
   const holdTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // بک گوشی: اول کیپد بسته می‌شود، بعد فرم هزینه
+  useBackEntry(true, onCancel);
+  useBackEntry(Boolean(focusedShare), () => setFocusedShare(null));
 
   const selectedIds = useMemo(
     () => formPeople.filter((p) => sel[p.id] !== false).map((p) => p.id),
