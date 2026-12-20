@@ -53,7 +53,7 @@ import { HistoryModal } from "./HistoryModal";
 import type { DongActions } from "./useDongActions";
 
 export function GroupView({
-  membership,
+  membership: savedMembership,
   state,
   uid,
   friends,
@@ -77,21 +77,20 @@ export function GroupView({
   onOpenNotifications: () => void;
   notify: (msg: string) => void;
 }) {
+  // پس از آزادسازی، me ذخیره‌شده روی گوشی قبلی ممکن است هنوز به همان عضو اشاره کند.
+  // فقط اتصال فعلی گروه معتبر است؛ نام قبلی را خودکار ثبت یا هنگام خروج پاک نکنیم.
+  const savedId = savedMembership.me;
+  const claim = savedId ? state.claims[savedId] : undefined;
+  const claimedByOther = Boolean(claim && claim !== uid);
+  const meLedgerPerson = savedId && claim === uid
+    ? state.ledgerPeople.find((person) => person.id === savedId) ?? null
+    : null;
+  const meLedger = meLedgerPerson?.id ?? null;
+  const validMe = meLedgerPerson?.retiredAt ? null : meLedger;
+  const isActiveMember = Boolean(validMe);
+  const membership = { ...savedMembership, me: meLedger };
   const gid = membership.gid || "";
   const isAdmin = membership.role === "admin";
-  const meLedgerPerson = membership.me
-    ? state.ledgerPeople.find((p) => p.id === membership.me) || null
-    : null;
-  const meLedger = meLedgerPerson ? meLedgerPerson.id : null;
-  const isActiveMember = Boolean(
-    membership.me && state.people.some((p) => p.id === membership.me),
-  );
-  const validMe =
-    membership.me &&
-    state.people.some((p) => p.id === membership.me) &&
-    (!state.claims[membership.me] || state.claims[membership.me] === uid)
-      ? membership.me
-      : null;
 
   const [tab, setTab] = useState<GroupTab>("s");
   const [membersOpen, setMembersOpen] = useState(false);
@@ -125,24 +124,25 @@ export function GroupView({
   const [payReqBusy, setPayReqBusy] = useState<string | null>(null);
   const [mountedAt] = useState(() => Date.now());
 
-  const claimedOnce = useRef(false);
   const purgedIds = useRef(new Set<string>());
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
   const startPos = useRef({ x: 0, y: 0 });
 
-  // ثبت خودکار claim اگر عضو انتخاب شده هنوز سند claim نداشته باشد
-  useEffect(() => {
-    if (
-      membership.me &&
-      state.people.some((p) => p.id === membership.me) &&
-      !state.claims[membership.me] &&
-      !claimedOnce.current
-    ) {
-      claimedOnce.current = true;
-      actions.ensureClaim(gid, membership.me);
-    }
-  }, [actions, gid, membership.me, state.claims, state.people]);
+  function requestRelease(person: PersonDoc) {
+    if (!isAdmin || !gid || person._pending || !state.claims[person.id]) return;
+    setManagingPerson(null);
+    setConfirmState({
+      title: `نام «${person.name}» آزاد شود؟`,
+      message: "اتصال نام به دستگاه قبلی قطع می‌شود و نام دوباره قابل انتخاب خواهد بود. عضو، هزینه‌ها و پرداخت‌هایش در گروه می‌مانند.",
+      confirmLabel: "آزاد کردن نام",
+      positive: true,
+      action: async () => {
+        await actions.releaseMember(gid, person.id);
+        notify(`نام «${person.name}» آزاد شد.`);
+      },
+    });
+  }
 
   // پاک‌سازی خودکار حذف‌شده‌های قدیمی‌تر از ۷ روز
   useEffect(() => {
@@ -234,7 +234,12 @@ export function GroupView({
 
   // بنر راهنمای زردرنگ بالای تب‌ها (#vn)
   let noticeBanner = "";
-  if (!isActiveMember) {
+  if (claimedByOther) {
+    noticeBanner =
+      "نام قبلی شما به دستگاه دیگری متصل است. از بخش بازیابی هویت در تنظیمات استفاده کنید یا از ادمین بخواهید نام را آزاد کند.";
+  } else if (savedId && !claim && state.people.some((person) => person.id === savedId)) {
+    noticeBanner = "اتصال قبلی شما آزاد شده است. برای ادامه، نام خودتان را دوباره انتخاب کنید.";
+  } else if (!isActiveMember) {
     if (state.people.length) {
       noticeBanner = isAdmin
         ? "👤 نام خودتان را در «شما کدام عضو هستید؟» انتخاب کنید تا ثبت هزینه و پرداخت برایتان باز شود."
@@ -250,7 +255,7 @@ export function GroupView({
   }
 
   const pickableMePeople = state.people.filter(
-    (p) => !state.claims[p.id] || state.claims[p.id] === uid || p.id === membership.me,
+    (p) => !state.claims[p.id] || state.claims[p.id] === uid,
   );
   const quickFriends = friends.filter(
     (f) => !state.people.some((p) => normalizeName(p.name) === normalizeName(f.name)),
@@ -315,9 +320,11 @@ export function GroupView({
   const meSelectControl = (prominent: boolean) => (
     <select
       id="me"
-      value={membership.me || ""}
+      value={validMe || ""}
       onChange={(e) => {
-        actions.claimMember(membership, e.target.value || null).catch(() => undefined);
+        actions
+          .claimMember(membership, e.target.value || null)
+          .catch((err) => notify(errorMessage(err)));
       }}
     >
       <option value="">{prominent ? "شما کدام عضو هستید؟" : "انتخاب کنید…"}</option>
@@ -429,30 +436,32 @@ export function GroupView({
               <>
                 <div className="chips" id="plist">
                   {state.people.length ? (
-                    state.people.map((p) =>
-                      !state.locked ? (
+                    state.people.map((p) => {
+                      const claimed = Boolean(state.claims[p.id]);
+                      if (state.locked && !claimed) {
+                        return <span key={p.id} className="chip">{p.name}</span>;
+                      }
+                      return (
                         <button
                           key={p.id}
                           type="button"
                           className="chip dg-member"
-                          aria-label={`ویرایش یا حذف ${p.name}`}
+                          aria-label={state.locked ? `آزاد کردن نام ${p.name}` : `مدیریت ${p.name}`}
                           onClick={() => {
                             if (!p._d || p._pending) {
                               notify("ابتدا منتظر همگام‌سازی عضو بمانید.");
                               return;
                             }
-                            setManagingPerson(p);
+                            if (state.locked) requestRelease(p);
+                            else setManagingPerson(p);
                           }}
                         >
                           {p.name}
-                          <PencilIcon />
+                          {claimed && <span aria-label="متصل به دستگاه">🔒</span>}
+                          {!state.locked && <PencilIcon />}
                         </button>
-                      ) : (
-                        <span key={p.id} className="chip">
-                          {p.name}
-                        </span>
-                      ),
-                    )
+                      );
+                    })
                   ) : (
                     <span className="s">هنوز عضوی اضافه نشده است.</span>
                   )}
@@ -462,8 +471,8 @@ export function GroupView({
                   {!state.people.length
                     ? ""
                     : state.locked
-                      ? "برای ویرایش یا حذف، ابتدا قفل اعضا را باز کنید."
-                      : "برای ویرایش یا حذف، روی نام عضو بزنید."}
+                      ? "برای آزاد کردن نام روی 🔒 بزنید. برای تغییر فهرست، «ویرایش» را انتخاب کنید."
+                      : "برای ویرایش، آزاد کردن نام یا حذف عضو روی نام او بزنید."}
                 </p>
 
                 {!state.locked && (
@@ -530,7 +539,7 @@ export function GroupView({
                     style={{ width: "100%", marginTop: 4 }}
                     onClick={() => actions.toggleLock(gid, false).catch(() => undefined)}
                   >
-                    باز کردن قفل اعضا
+                    ویرایش
                   </button>
                 )}
               </>
@@ -548,13 +557,13 @@ export function GroupView({
           </div>
         )}
 
-        {membership.me && membership.me in ledger.balances && (
+        {meLedger && meLedger in ledger.balances && (
           <div id="mine">
             <span className="s" style={{ fontWeight: 600 }}>
               وضع شما
             </span>
             <span>
-              <BalanceSpan value={ledger.balances[membership.me]} />
+              <BalanceSpan value={ledger.balances[meLedger]} />
             </span>
           </div>
         )}
@@ -1326,10 +1335,12 @@ export function GroupView({
         />
       )}
 
-      {managingPerson && (
+      {isAdmin && !state.locked && managingPerson && (
         <ManageMemberSheet
           state={state}
           person={managingPerson}
+          claimed={Boolean(state.claims[managingPerson.id])}
+          onRequestRelease={() => requestRelease(managingPerson)}
           onRename={async (name) => {
             await actions.updatePerson(gid, managingPerson, { name });
             notify("نام عضو تغییر کرد.");
