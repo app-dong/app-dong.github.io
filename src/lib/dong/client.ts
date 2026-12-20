@@ -12,16 +12,74 @@ export function getApiEndpoint(): string {
   return process.env.NEXT_PUBLIC_DONG_API || "/api/dong";
 }
 
-export function getUserId(): string {
+const USER_ID_PATTERN = /^[a-f0-9]{32}$/;
+let cachedUserId = "";
+
+export function isValidUserId(value: string): boolean {
+  return USER_ID_PATTERN.test(value);
+}
+
+function readUserCookie(): string {
   try {
-    const existing = localStorage.getItem(USER_KEY) || "";
-    if (existing) return existing;
-    const uid = makeUserId();
-    localStorage.setItem(USER_KEY, uid);
-    return uid;
+    const match = document.cookie.match(/(?:^|;\s*)dong_uid=([a-f0-9]{32})/);
+    return match ? match[1] : "";
   } catch {
-    return makeUserId();
+    return "";
   }
+}
+
+function persistUserId(uid: string) {
+  try {
+    localStorage.setItem(USER_KEY, uid);
+  } catch {
+    // ignore
+  }
+  try {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `dong_uid=${uid}; max-age=${60 * 60 * 24 * 400}; path=/; SameSite=Lax${secure}`;
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * شناسهٔ ماندگار این دستگاه. اگر localStorage پاک شده باشد از cookie بازیابی می‌شود
+ * و هر دو محل همیشه با هم هم‌گام نگه داشته می‌شوند.
+ */
+export function getUserId(): string {
+  if (cachedUserId) return cachedUserId;
+  let uid = "";
+  try {
+    const stored = localStorage.getItem(USER_KEY) || "";
+    if (isValidUserId(stored)) uid = stored;
+  } catch {
+    // ignore
+  }
+  if (!uid) {
+    const fromCookie = readUserCookie();
+    if (isValidUserId(fromCookie)) uid = fromCookie;
+  }
+  if (!uid) uid = makeUserId();
+  persistUserId(uid);
+  cachedUserId = uid;
+  return uid;
+}
+
+/** جایگزین‌کردن هویت این دستگاه با کد بازیابی (برای گوشی جدید یا بعد از پاک شدن اطلاعات مرورگر) */
+export function restoreUserId(rawCode: string): boolean {
+  const code = rawCode.replace(/[\s\-_]/g, "").toLowerCase();
+  if (!isValidUserId(code)) return false;
+  persistUserId(code);
+  cachedUserId = code;
+  try {
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith("dong_rc_v1_"))
+      .forEach((key) => localStorage.removeItem(key));
+    localStorage.removeItem("dong_ob");
+  } catch {
+    // ignore
+  }
+  return true;
 }
 
 export function isNetworkError(error: unknown): boolean {
