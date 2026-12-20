@@ -25,13 +25,27 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
+
+      - name: Check required files
+        run: |
+          test -f package.json || { echo "::error::package.json is missing from the repository root"; exit 1; }
+          test -d src/components/dong || { echo "::error::src/components/dong is missing"; exit 1; }
+          test -d src/lib/dong || { echo "::error::src/lib/dong is missing"; exit 1; }
+          test -f src/app/page.tsx || { echo "::error::src/app/page.tsx is missing"; exit 1; }
+          echo "Required files are present."
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Build static site for GitHub Pages
-        run: node scripts/build-pages.mjs
+        run: |
+          # این پوشه‌ها فقط برای اجرای فول‌استک Next.js + PostgreSQL هستند و در نسخه استاتیک لازم نیستند
+          rm -rf src/app/api src/app/api.php src/db src/server
+          GITHUB_PAGES=1 npx next build
+          touch out/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
