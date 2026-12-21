@@ -179,6 +179,81 @@ export function Sheet({
     };
   }, []);
 
+  // کشیدن پنل به پایین برای بستن + هماهنگی با کیبورد گوشی
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    const back = sheet?.parentElement;
+    if (!sheet || !back) return;
+    let x = 0, y = 0, t = 0, dy = 0;
+    let state: "idle" | "maybe" | "drag" = "idle";
+    const start = (e: TouchEvent) => {
+      state = "idle";
+      if (centered || e.touches.length !== 1) return;
+      let el = e.target as HTMLElement | null;
+      if (el?.closest("input,textarea,select,[data-noswipe]")) return;
+      // اگر محتوا اسکرول شده، اول باید به بالا برگردد
+      for (; el && el !== back; el = el.parentElement) if (el.scrollTop > 0) return;
+      x = e.touches[0].clientX;
+      y = e.touches[0].clientY;
+      t = e.timeStamp;
+      dy = 0;
+      state = "maybe";
+    };
+    const move = (e: TouchEvent) => {
+      if (state === "idle") return;
+      dy = e.touches[0].clientY - y;
+      if (state === "maybe") {
+        const dx = Math.abs(e.touches[0].clientX - x);
+        if (dy < -6 || dx > Math.max(8, dy)) state = "idle";
+        else if (dy > 8) state = "drag";
+        if (state !== "drag") return;
+      }
+      if (e.cancelable) e.preventDefault();
+      sheet.style.animation = "none";
+      sheet.style.transition = "none";
+      sheet.style.transform = `translateY(${Math.max(0, dy)}px)`;
+    };
+    const end = (e: TouchEvent) => {
+      if (state !== "drag") return;
+      state = "idle";
+      sheet.style.transition = "transform .2s ease";
+      const fast = dy > 40 && dy / Math.max(1, e.timeStamp - t) > 0.5;
+      if (e.type === "touchend" && (dy > 110 || fast)) {
+        sheet.style.transform = "translateY(100%)";
+        setTimeout(() => {
+          closeRef.current();
+          // اگر بستن فقط به مرحله‌ی قبل برگشت، پنل دوباره دیده شود
+          sheet.style.transform = "";
+        }, 180);
+      } else sheet.style.transform = "";
+    };
+    const vv = window.visualViewport;
+    const fit = () => {
+      if (!vv) return;
+      const kb = vv.height < window.innerHeight - 60 && Math.abs(vv.scale - 1) < 0.05;
+      back.style.top = kb ? `${vv.offsetTop}px` : "";
+      back.style.height = kb ? `${vv.height}px` : "";
+      back.style.bottom = kb ? "auto" : "";
+      const a = document.activeElement;
+      if (kb && a && sheet.contains(a)) a.scrollIntoView({ block: "nearest" });
+    };
+    sheet.addEventListener("touchstart", start, { passive: true });
+    sheet.addEventListener("touchmove", move, { passive: false });
+    sheet.addEventListener("touchend", end);
+    sheet.addEventListener("touchcancel", end);
+    vv?.addEventListener("resize", fit);
+    vv?.addEventListener("scroll", fit);
+    fit();
+    return () => {
+      sheet.removeEventListener("touchstart", start);
+      sheet.removeEventListener("touchmove", move);
+      sheet.removeEventListener("touchend", end);
+      sheet.removeEventListener("touchcancel", end);
+      vv?.removeEventListener("resize", fit);
+      vv?.removeEventListener("scroll", fit);
+    };
+  }, [centered]);
+
   return (
     <div
       id="shb"

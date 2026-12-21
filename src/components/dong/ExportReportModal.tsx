@@ -24,6 +24,7 @@ export function ExportReportModal({
   );
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<{ url: string; file: File } | null>(null);
+  const pinchRef = useRef<{ d: number; s: number } | null>(null);
   const [zoom, setZoom] = useState({ s: 1, x: 0, y: 0 });
   const dragRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
 
@@ -104,6 +105,21 @@ export function ExportReportModal({
           onClick={() => {
             if (zoom.s === 1) setBoundedZoom(2.2, 0, 0);
           }}
+          data-noswipe
+          onTouchStart={(e) => {
+            if (e.touches.length !== 2) return;
+            const [a, b] = [e.touches[0], e.touches[1]];
+            pinchRef.current = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, s: zoom.s };
+            dragRef.current = null;
+          }}
+          onTouchMove={(e) => {
+            const p = pinchRef.current;
+            if (!p || e.touches.length !== 2) return;
+            const [a, b] = [e.touches[0], e.touches[1]];
+            dragRef.current = null;
+            setBoundedZoom((p.s * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)) / p.d, zoom.x, zoom.y);
+          }}
+          onTouchEnd={() => (pinchRef.current = null)}
           onPointerDown={(e) => {
             if (zoom.s > 1) {
               dragRef.current = { x: e.clientX, y: e.clientY, px: zoom.x, py: zoom.y };

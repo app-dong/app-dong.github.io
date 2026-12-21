@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import {
   formatMoney,
   formatNumber,
@@ -14,14 +14,56 @@ import {
   computeScanSplit,
   getActiveScanBackend,
   parseReceiptText,
-  prepareScanImage,
   readAiConfig,
   saveAiConfig,
   scanWithAiBackend,
   type AiProvider,
 } from "@/lib/dong/receipt";
+import { ocrReceipt, prepareAiImage } from "@/lib/dong/ocr";
 import type { PersonDoc, ScanDraft } from "@/lib/dong/types";
 import { Sheet } from "./Common";
+
+type CropRect = { x0: number; y0: number; x1: number; y1: number };
+type ScanOpts = { rot?: number; high?: boolean; crop?: CropRect | null };
+
+// کشیدن روی عکس، کادر برش را می‌سازد
+function CropBox({ src, onDone, onCancel }: { src: string; onDone: (c: CropRect) => void; onCancel: () => void }) {
+  const [rect, setRect] = useState<CropRect>({ x0: 0.08, y0: 0.08, x1: 0.92, y1: 0.92 });
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const point = (e: React.PointerEvent<HTMLDivElement>) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    const clamp = (n: number) => Math.min(1, Math.max(0, n));
+    return { x: clamp((e.clientX - b.left) / b.width), y: clamp((e.clientY - b.top) / b.height) };
+  };
+  const pct = (n: number) => `${n * 100}%`;
+  return (
+    <>
+      <div className="s" style={{ textAlign: "center", marginBottom: 8 }}>انگشت را روی عکس بکشید تا فقط متن و قیمت‌ها داخل کادر بمانند.</div>
+      <div style={{ textAlign: "center" }} dir="ltr" data-noswipe>
+        <div
+          style={{ position: "relative", display: "inline-block", maxWidth: "100%", touchAction: "none", overflow: "hidden" }}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            start.current = point(e);
+          }}
+          onPointerMove={(e) => {
+            const a = start.current;
+            if (!a) return;
+            const b = point(e);
+            setRect({ x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
+          }}
+          onPointerUp={() => (start.current = null)}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="فاکتور" draggable={false} style={{ display: "block", maxWidth: "100%", maxHeight: "50vh" }} />
+          <div style={{ position: "absolute", left: pct(rect.x0), top: pct(rect.y0), width: pct(rect.x1 - rect.x0), height: pct(rect.y1 - rect.y0), border: "2px solid #fff", boxShadow: "0 0 0 999px rgba(0,0,0,.5)", pointerEvents: "none" }} />
+        </div>
+      </div>
+      <button type="button" className="sb primary" disabled={rect.x1 - rect.x0 < 0.1 || rect.y1 - rect.y0 < 0.1} onClick={() => onDone(rect)}>اسکن ناحیه‌ی انتخاب‌شده</button>
+      <button type="button" className="sb" onClick={onCancel}>بازگشت</button>
+    </>
+  );
+}
 
 export function ReceiptScannerSheet({
   people,
@@ -64,35 +106,61 @@ export function ReceiptScannerSheet({
   const backend = getActiveScanBackend();
   const isSiteProxy = backend?.from === "site";
 
+  const fileRef = useRef<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [showBig, setShowBig] = useState(false);
+  useEffect(() => () => URL.revokeObjectURL(preview), [preview]);
+  const [scanOpts, setScanOpts] = useState<ScanOpts>({});
+  const [aiFailed, setAiFailed] = useState(false);
+  const [cropping, setCropping] = useState(false);
+  const rescan = (patch: ScanOpts) => handleImageFile(fileRef.current || undefined, { ...scanOpts, ...patch });
+
   const closeAll = () => {
     abortRef.current?.abort();
     onClose();
   };
 
-  async function handleImageFile(file: File | undefined) {
+  async function handleImageFile(file: File | undefined, opts: ScanOpts = {}, forceOcr = false) {
     if (!file) return;
+    if (file.type && !file.type.startsWith("image/")) return setError("فقط فایل تصویر پشتیبانی می‌شود.");
+    if (file.size > 15 * 1024 * 1024) return setError("حجم عکس زیاد است (حداکثر ۱۵ مگابایت).");
+    fileRef.current = file;
+    setPreview(URL.createObjectURL(file));
+    setScanOpts(opts);
     setError("");
-    if (!backend) {
-      setError("برای خواندن خودکار عکس فاکتور، هوش مصنوعی را فعال کنید یا متن فاکتور را در تب «ورود دستی» بچسبانید.");
-      return;
-    }
+    setAiFailed(false);
     setStep("busy");
-    setStatusMsg("✨ در حال خواندن فاکتور با هوش مصنوعی…");
     const ctrl = new AbortController();
     abortRef.current = ctrl;
+    const useAi = Boolean(backend) && !forceOcr;
     try {
-      const { thumb, dataUrl } = await prepareScanImage(file);
-      const parsed = await scanWithAiBackend({ image: dataUrl }, ctrl.signal);
-      const nextDraft = buildDraftFromParsed(parsed, allIds, "ai", fallbackTitle, fallbackDate, thumb);
+      let nextDraft: ScanDraft;
+      if (useAi) {
+        setStatusMsg("✨ در حال خواندن فاکتور با هوش مصنوعی…");
+        const { thumb, aiUrl } = await prepareAiImage(file, opts.rot || 0, opts.crop || null);
+        const parsed = await scanWithAiBackend({ image: aiUrl }, ctrl.signal);
+        nextDraft = buildDraftFromParsed(parsed, allIds, "ai", fallbackTitle, fallbackDate, thumb);
+      } else {
+        setStatusMsg("آماده‌سازی تصویر…");
+        const { text, thumb } = await ocrReceipt(file, opts, (_: string, p: number) => {
+          if (!ctrl.signal.aborted) setStatusMsg(`در حال خواندن فاکتور… ${formatNumber(p * 100)}٪`);
+        });
+        const parsed = parseReceiptText(text);
+        nextDraft = buildDraftFromParsed(parsed, allIds, "txt", fallbackTitle, fallbackDate, thumb);
+        setRawText(text);
+        if (!ctrl.signal.aborted && !parsed.items.length && !parsed.total) {
+          setError("مبلغی تشخیص داده نشد؛ «برش» یا «کنتراست بالا» را امتحان کنید یا دستی وارد کنید.");
+        }
+      }
+      if (ctrl.signal.aborted) return;
       setDraft(nextDraft);
       setShowExt(Boolean(nextDraft.tax || nextDraft.svc || nextDraft.disc));
       setStep("review");
     } catch (err) {
       if (ctrl.signal.aborted) return;
       setError(err instanceof Error ? err.message : "خطا در اسکن تصویر فاکتور.");
+      setAiFailed(useAi);
       setStep("pick");
-    } finally {
-      abortRef.current = null;
     }
   }
 
@@ -156,7 +224,21 @@ export function ReceiptScannerSheet({
       <Sheet title="🧾 اسکن فاکتور" onClose={closeAll}>
         <div className="s" style={{ textAlign: "center", padding: "18px 8px" }}>
           <b style={{ display: "block", color: "var(--tx)", marginBottom: 8 }}>{statusMsg}</b>
-          <span>چند لحظه صبر کنید…</span>
+          {preview && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt="فاکتور" style={{ display: "block", margin: "0 auto 8px", maxWidth: "100%", maxHeight: 260, borderRadius: 10 }} />
+          )}
+          <span>چند لحظه صبر کنید… (مدل فارسی فقط بار اول دریافت می‌شود)</span>
+          <button
+            type="button"
+            className="sb"
+            onClick={() => {
+              abortRef.current?.abort();
+              setStep("pick");
+            }}
+          >
+            انصراف
+          </button>
         </div>
         <button type="button" className="sb" id="sx" onClick={closeAll}>
           لغو
@@ -232,6 +314,21 @@ export function ReceiptScannerSheet({
     );
   }
 
+  if (cropping && draft?.thumb) {
+    return (
+      <Sheet title="✂ برش محدوده‌ی فاکتور" onClose={closeAll}>
+        <CropBox
+          src={draft.thumb}
+          onCancel={() => setCropping(false)}
+          onDone={(crop) => {
+            setCropping(false);
+            rescan({ crop });
+          }}
+        />
+      </Sheet>
+    );
+  }
+
   if (step === "review" && draft) {
     const split = computeScanSplit(draft, people);
     const fmtIn = (n: number) => (n > 0 ? formatNumber(n) : "");
@@ -245,6 +342,27 @@ export function ReceiptScannerSheet({
         {error && (
           <div className="scn-warn" style={{ background: "var(--no-bg)", borderColor: "transparent", color: "var(--no)" }}>
             <span>{error}</span>
+          </div>
+        )}
+
+        {draft.thumb && (
+          <div style={{ textAlign: "center", marginBottom: 8 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={draft.thumb}
+              alt="فاکتور (برای بزرگ‌نمایی بزنید)"
+              onClick={() => setShowBig((v) => !v)}
+              style={{ maxHeight: showBig ? "none" : 180, maxWidth: "100%", borderRadius: 10, cursor: "pointer" }}
+            />
+            <div style={{ display: fileRef.current ? "flex" : "none", gap: 6, justifyContent: "center", flexWrap: "wrap", marginTop: 6 }}>
+              <button type="button" className="scn-mini" onClick={() => setCropping(true)}>✂ برش</button>
+              <button type="button" className="scn-mini" onClick={() => rescan({ rot: ((scanOpts.rot || 0) + 90) % 360, crop: null })}>↻ چرخش</button>
+              {draft.src !== "ai" && (
+                <button type="button" className="scn-mini" onClick={() => rescan({ high: !scanOpts.high })}>
+                  {scanOpts.high ? "حالت عادی" : "کنتراست بالا"}
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -700,7 +818,7 @@ export function ReceiptScannerSheet({
             </>
           ) : (
             <>
-              موتور فعلی: <b>تحلیل متنی آفلاین</b>
+              موتور فعلی: <b>تشخیص متن آفلاین</b>
             </>
           )}
         </span>
@@ -714,6 +832,13 @@ export function ReceiptScannerSheet({
       {error && (
         <div className="scn-warn" style={{ background: "var(--no-bg)", borderColor: "transparent", color: "var(--no)" }}>
           <span>{error}</span>
+        </div>
+      )}
+
+      {aiFailed && (
+        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+          <button type="button" className="sb primary" style={{ marginTop: 0 }} onClick={() => rescan({})}>تلاش مجدد</button>
+          <button type="button" className="sb" style={{ marginTop: 0 }} onClick={() => handleImageFile(fileRef.current || undefined, scanOpts, true)}>ادامه با OCR ساده</button>
         </div>
       )}
 
@@ -748,7 +873,7 @@ export function ReceiptScannerSheet({
           <div className="s" style={{ marginTop: 10, lineHeight: 1.7 }}>
             {backend
               ? "از فاکتور چاپی، دست‌نویس یا رسید کارتخوان عکس بگیرید تا هوش مصنوعی اقلام، مالیات و مبلغ کل را استخراج کند."
-              : "برای اسکن مستقیم عکس فاکتور، هوش مصنوعی را فعال کنید یا متن فاکتور را در بخش پایین بچسبانید."}
+              : "عکس فاکتور داخل همین مرورگر خوانده می‌شود. برای دقت بالاتر، هوش مصنوعی را فعال کنید."}
           </div>
           <input
             ref={camRef}
