@@ -9,6 +9,8 @@ import {
   formatNumber,
   normalizeName,
   toPersianDigits,
+  normalizeJalaliDate,
+  todayJalali,
 } from "@/lib/dong/format";
 import {
   calculateLedger,
@@ -51,6 +53,13 @@ import {
 } from "./GroupSheets";
 import { HistoryModal } from "./HistoryModal";
 import type { DongActions } from "./useDongActions";
+
+const dayKey = (date?: string) => normalizeJalaliDate(date) || "";
+
+function dayLabel(day: string) {
+  if (!day) return "بدون تاریخ";
+  return day === normalizeJalaliDate(todayJalali()) ? `امروز · ${toPersianDigits(day)}` : toPersianDigits(day);
+}
 
 export function GroupView({
   membership: savedMembership,
@@ -982,7 +991,15 @@ export function GroupView({
                       برای دیدن هزینه‌های خودتان، اول نام خودتان را از بخش «اعضا» انتخاب کنید.
                     </div>
                   ) : filteredList.length ? (
-                    filteredList.map((item) => {
+                    [...filteredList]
+                      .sort((a, b) => dayKey(b.date).localeCompare(dayKey(a.date)))
+                      .map((item, index, sorted) => {
+                      const day = dayKey(item.date);
+                      const isNewDay = index === 0 || dayKey(sorted[index - 1].date) !== day;
+                      // جمع روز فقط هزینه‌هاست، نه پرداخت‌های تسویه
+                      const dayTotal = isNewDay
+                        ? sorted.reduce((sum, x) => (x.t !== "pay" && dayKey(x.date) === day ? sum + Number(x.amount || 0) : sum), 0)
+                        : 0;
                       const isOpen = openRowId === item.id;
                       const isPay = item.t === "pay";
                       const editable = canModify(item, meLedger, isAdmin);
@@ -994,6 +1011,16 @@ export function GroupView({
 
                       return (
                         <div key={item._d || item.id} style={{ display: "contents" }}>
+                          {isNewDay && (
+                            <div
+                              role="heading"
+                              aria-level={3}
+                              style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "14px 4px 6px", fontSize: 13, fontWeight: 800, color: "var(--mut)" }}
+                            >
+                              <span>{dayLabel(day)}</span>
+                              {dayTotal > 0 && <span>{formatMoney(dayTotal)}</span>}
+                            </div>
+                          )}
                           <div
                             className={`row dg-exp-row${isOpen ? " is-selected" : ""}`}
                             style={{ cursor: "pointer" }}
