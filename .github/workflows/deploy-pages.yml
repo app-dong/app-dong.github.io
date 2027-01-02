@@ -42,6 +42,7 @@ jobs:
           # این پوشه‌ها فقط برای اجرای فول‌استک Next.js + PostgreSQL هستند و در نسخه استاتیک لازم نیستند
           rm -rf src/app/api src/app/api.php src/db src/server
           GITHUB_PAGES=1 npx next build
+          node scripts/sw-precache.mjs
           touch out/.nojekyll
 
       - name: Setup Pages
