@@ -1,4 +1,7 @@
-const CACHE = "dong-app-v4";
+// این دو خط هنگام build با scripts/sw-precache.mjs پر می‌شوند
+const BUILD_ID = "dev";
+const BUILD_FILES = [];
+const CACHE = `dong-app-${BUILD_ID}`;
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -9,11 +12,19 @@ const FILES = [
 const NETWORK_FIRST = /(manifest\.webmanifest|icon[^/]*\.png|config\.js)(\?.*)?$/;
 const MATCH_OPTIONS = { ignoreSearch: true };
 
+// اگر شبکه کند یا قطعِ پنهان باشد، بعد از ۴ ثانیه سراغ کش می‌رویم
+function networkFirst(network, fallback) {
+  const timeout = new Promise((resolve) => setTimeout(resolve, 4000));
+  return Promise.race([network.catch(() => null), timeout]).then(
+    async (res) => res || (await fallback()) || network,
+  );
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => Promise.allSettled(FILES.map((file) => cache.add(new Request(file, { cache: "reload" })))))
+      .then((cache) => cache.addAll([...FILES, ...BUILD_FILES].map((file) => new Request(file, { cache: "reload" }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -51,32 +62,28 @@ self.addEventListener("fetch", (event) => {
   if (!req.url.startsWith(self.registration.scope) || url.pathname.startsWith("/api")) return;
 
   if (req.mode === "navigate") {
+    const network = fetch(req).then(async (response) => {
+      if (response.ok) {
+        const cache = await caches.open(CACHE);
+        await cache.put("./", response.clone());
+      }
+      return response;
+    });
     event.respondWith(
-      fetch(req)
-        .then(async (response) => {
-          if (response.ok) {
-            const cache = await caches.open(CACHE);
-            await cache.put("./", response.clone());
-          }
-          return response;
-        })
-        .catch(async () => (await caches.match(req, MATCH_OPTIONS)) || (await caches.match("./", MATCH_OPTIONS)) || Response.error()),
+      networkFirst(network, async () => (await caches.match(req, MATCH_OPTIONS)) || (await caches.match("./", MATCH_OPTIONS))),
     );
     return;
   }
 
   if (NETWORK_FIRST.test(req.url)) {
-    event.respondWith(
-      fetch(req, { cache: "reload" })
-        .then(async (response) => {
-          if (response.ok) {
-            const cache = await caches.open(CACHE);
-            await cache.put(req, response.clone());
-          }
-          return response;
-        })
-        .catch(async () => (await caches.match(req, MATCH_OPTIONS)) || Response.error()),
-    );
+    const network = fetch(req, { cache: "reload" }).then(async (response) => {
+      if (response.ok) {
+        const cache = await caches.open(CACHE);
+        await cache.put(req, response.clone());
+      }
+      return response;
+    });
+    event.respondWith(networkFirst(network, () => caches.match(req, MATCH_OPTIONS)));
     return;
   }
 
